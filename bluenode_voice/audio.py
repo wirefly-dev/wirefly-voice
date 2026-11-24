@@ -23,9 +23,9 @@ def voice_import(name: str) -> Any:
     try:
         return __import__(name)
     except ImportError as exc:
-        raise RuntimeError(
-            f"{name} is not installed: the voice pack's dependencies are missing (Manage palette › Packs › Retry)"
-        ) from exc
+        # the pack loads only once its dependencies are installed: an import error here is a broken
+        # install (a native library that does not load…), so give its real cause
+        raise RuntimeError(f"{name} cannot be imported: {exc} (reinstall the voice pack from Manage palette)") from exc
     except OSError as exc:  # sounddevice: the PortAudio library is missing
         raise RuntimeError(f"{name} cannot load: {exc} (install PortAudio)") from exc
 

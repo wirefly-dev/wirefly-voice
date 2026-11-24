@@ -48,8 +48,10 @@ cp examples/voice.yaml <project>/flows/
 ## Troubleshooting
 
 - **`sounddevice cannot load … (install PortAudio)`**: install PortAudio (see above).
-- **`… is not installed: the voice pack's dependencies are missing`**: the install of the Python packages
-  failed or is not finished: **Manage palette** › **Packs** says why, with **Retry**.
+- **The nodes are missing from the palette after an install**: the Python packages are still installing,
+  or their install failed: **Manage palette** › **Packs** says why, with **Retry**.
+- **`… cannot be imported: …`**: a Python package is installed but does not load (the message says why);
+  remove the pack and install it again.
 - **`local text to speech needs espeak-ng`**: install espeak-ng, or use the remote provider.
 - **Nothing is recorded**: set **Device** to your microphone's name (or part of it) or its index.
 

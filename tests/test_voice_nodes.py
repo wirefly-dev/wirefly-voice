@@ -82,13 +82,15 @@ def test_voice_activity_invalid_thresholds(threshold_db: object) -> None:
         VoiceActivity.Config.model_validate({"threshold_db": threshold_db})
 
 
-def test_missing_dependency_message(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_import_error_names_its_cause(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reached only with the pack loaded (its dependencies installed): the real cause, not a Retry that is not shown."""
     monkeypatch.setitem(sys.modules, "faster_whisper", None)  # import fails
-    with pytest.raises(
-        RuntimeError,
-        match=r"faster_whisper is not installed: the voice pack's dependencies are missing \(Manage palette › Packs › Retry\)",
-    ):
+    with pytest.raises(RuntimeError) as err:
         audio.voice_import("faster_whisper")
+    message = str(err.value)
+    assert message.startswith("faster_whisper cannot be imported: import of faster_whisper halted")
+    assert message.endswith("(reinstall the voice pack from Manage palette)")
+    assert "Retry" not in message
 
 
 # ------------------------------------------------------------------- voice activity
