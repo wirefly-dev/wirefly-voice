@@ -1,0 +1,30 @@
+# Development only: BlueNode installs this pack from git (requirements.txt, the package, the node files).
+[project]
+name = "bluenode-voice"
+version = "0.1.0"
+description = "Voice nodes for BlueNode: microphone, speech to text, text to speech, voice activity"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "bluenode",
+    "faster-whisper>=1.1",
+    "numpy>=2",
+    "sounddevice>=0.5",
+    "pytest>=9",
+    "pytest-asyncio>=1.5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+bluenode = { path = "../BlueNode/backend", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["network: needs PyPI (skipped with BLUENODE_OFFLINE=1)"]
