@@ -6,8 +6,8 @@ API can do the speech to text and the text to speech instead.
 
 ## Install
 
-In BlueNode: **Manage palette** › **Install** › *From git*, give this repository's address (a path to a local
-clone works too), check the preview (the code, and the Python packages it installs: faster-whisper, numpy,
+In BlueNode: **Manage palette** › **Install** › *From git*, give this repository's address,
+`https://github.com/XNinety9/bluenode-voice` (a path to a local clone works too), check the preview (the code, and the Python packages it installs: faster-whisper, numpy,
 sounddevice and what they need, about 375 MB the first time), then **Install**. The nodes appear in the
 palette's **Voice** category.
 
