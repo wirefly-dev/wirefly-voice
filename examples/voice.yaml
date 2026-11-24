@@ -1,0 +1,65 @@
+id: voice
+label: Voice
+nodes:
+# ---- 1. Speak, then read what you said: record 5 s, keep the spoken parts, transcribe them
+- id: vo-record
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: record 5 s
+  wires: [[vo-mic]]
+- id: vo-mic
+  type: voice-microphone
+  x: 200
+  y: 0
+  config:
+    duration: 5
+  wires: [[vo-vad]]
+- id: vo-vad
+  type: voice-activity
+  x: 400
+  y: 0
+  config: {}
+  wires: [[vo-stt], [vo-silence]]
+- id: vo-stt
+  type: voice-speech-to-text
+  x: 600
+  y: -40
+  config:
+    model: small
+    language: fr
+  wires: [[vo-text]]
+- id: vo-text
+  type: debug
+  x: 800
+  y: -40
+  config:
+    name: You said
+  wires: []
+- id: vo-silence
+  type: debug
+  x: 600
+  y: 40
+  config:
+    name: Nobody spoke
+    output: msg.voice
+  wires: []
+
+# ---- 2. BlueNode speaks (local system voice; espeak-ng on Linux)
+- id: vo-say
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: say hello
+    payload: Bonjour, je suis BlueNode
+  wires: [[vo-tts]]
+- id: vo-tts
+  type: voice-text-to-speech
+  x: 200
+  y: 160
+  config:
+    mode: play
+    language: fr
+  wires: []
