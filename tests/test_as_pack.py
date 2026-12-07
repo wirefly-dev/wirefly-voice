@@ -1,4 +1,4 @@
-"""The repository installs as a BlueNode pack (Manage palette › Install from git), with its dependencies."""
+"""The repository installs as a Wirefly pack (Manage palette › Install from git), with its dependencies."""
 
 from __future__ import annotations
 
@@ -10,23 +10,23 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from bluenode.registry import default_registry
-from bluenode.server import create_app
+from wirefly.registry import default_registry
+from wirefly.server import create_app
 
 REPO = Path(__file__).resolve().parent.parent
 TYPES = {"voice-microphone", "voice-speech-to-text", "voice-text-to-speech", "voice-activity"}
 
 pytestmark = [
     pytest.mark.network,
-    pytest.mark.skipif(os.environ.get("BLUENODE_OFFLINE") == "1", reason="needs PyPI"),
+    pytest.mark.skipif(os.environ.get("WIREFLY_OFFLINE") == "1", reason="needs PyPI"),
 ]
 
 
 @pytest.fixture
 def as_on_a_server(monkeypatch):
-    """A BlueNode server does not have this repository on its path (pytest puts it there for the tests)."""
+    """A Wirefly server does not have this repository on its path (pytest puts it there for the tests)."""
     monkeypatch.setattr(sys, "path", [p for p in sys.path if Path(p or ".").resolve() != REPO])
-    for name in [m for m in sys.modules if m.split(".")[0] in ("bluenode_voice", "voice_nodes")]:
+    for name in [m for m in sys.modules if m.split(".")[0] in ("wirefly_voice", "voice_nodes")]:
         monkeypatch.delitem(sys.modules, name)
 
 
@@ -43,7 +43,7 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert p["commit"] == head
             assert p["ok"], [(f["file"], f["problems"]) for f in p["files"] if not f["ok"]]
             assert p["requirements"] == ["faster-whisper>=1.1", "numpy>=2", "sounddevice>=0.5"]
-            assert p["package"] == "bluenode_voice"
+            assert p["package"] == "wirefly_voice"
             assert sorted(f["file"] for f in p["files"]) == ["voice_nodes.py"]
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}

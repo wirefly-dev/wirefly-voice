@@ -1,4 +1,4 @@
-"""Audio helpers of the BlueNode voice pack: WAV bytes, voice activity, local speech commands.
+"""Audio helpers of the Wirefly voice pack: WAV bytes, voice activity, local speech commands.
 
 Audio travels between nodes as mono 16-bit PCM WAV bytes (`msg.mime == "audio/wav"`).
 numpy, sounddevice and faster-whisper come from the pack's requirements.txt, imported on first use, so
@@ -14,8 +14,8 @@ import wave
 from pathlib import Path
 from typing import Any
 
-from bluenode.desktop.system import DesktopError
-from bluenode.node import Msg
+from wirefly.desktop.system import DesktopError
+from wirefly.node import Msg
 
 
 def voice_import(name: str) -> Any:

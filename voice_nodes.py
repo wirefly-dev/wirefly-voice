@@ -1,6 +1,6 @@
-"""BlueNode voice pack: microphone, speech to text, text to speech, voice activity.
+"""Wirefly voice pack: microphone, speech to text, text to speech, voice activity.
 
-Install it from Manage palette › Install › From git; BlueNode installs faster-whisper, numpy and sounddevice
+Install it from Manage palette › Install › From git; Wirefly installs faster-whisper, numpy and sounddevice
 from requirements.txt. PortAudio (microphone, playback) and, on Linux, espeak-ng (local text to speech) are
 system libraries to install yourself.
 """
@@ -16,9 +16,9 @@ from typing import Any, Literal
 import httpx
 from pydantic import Field
 
-from bluenode.desktop.system import DesktopError, run
-from bluenode.node import Msg, Node, SendFn
-from bluenode_voice.audio import (
+from wirefly.desktop.system import DesktopError, run
+from wirefly.node import Msg, Node, SendFn
+from wirefly_voice.audio import (
     bytes_payload,
     local_tts_command,
     pcm_from_wav,
