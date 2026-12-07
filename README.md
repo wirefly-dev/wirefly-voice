@@ -1,13 +1,13 @@
-# BlueNode — Voice
+# Wirefly — Voice
 
-Voice nodes for BlueNode: record the microphone, keep the parts where someone speaks, turn speech into text
+Voice nodes for Wirefly: record the microphone, keep the parts where someone speaks, turn speech into text
 and text into speech. Everything can run on your computer (Whisper, the system voice); an OpenAI-compatible
 API can do the speech to text and the text to speech instead.
 
 ## Install
 
-In BlueNode: **Manage palette** › **Install** › *From git*, give this repository's address,
-`https://github.com/XNinety9/bluenode-voice` (a path to a local clone works too), check the preview (the code, and the Python packages it installs: faster-whisper, numpy,
+In Wirefly: **Manage palette** › **Install** › *From git*, give this repository's address,
+`https://github.com/wirefly-dev/wirefly-voice` (a path to a local clone works too), check the preview (the code, and the Python packages it installs: faster-whisper, numpy,
 sounddevice and what they need, about 375 MB the first time), then **Install**. The nodes appear in the
 palette's **Voice** category.
 
@@ -37,9 +37,9 @@ Two system libraries are yours to install, pip cannot:
 ## Example flow
 
 `examples/voice.yaml` is a flow tab: an inject records 5 seconds, Voice activity keeps the spoken parts and
-Speech to text shows what you said in a Debug node; another inject makes BlueNode say hello.
+Speech to text shows what you said in a Debug node; another inject makes Wirefly say hello.
 
-After installing the pack, copy the file into the project's `flows/` folder and restart BlueNode:
+After installing the pack, copy the file into the project's `flows/` folder and restart Wirefly:
 
 ```bash
 cp examples/voice.yaml <project>/flows/
@@ -58,10 +58,10 @@ cp examples/voice.yaml <project>/flows/
 ## Development
 
 ```bash
-uv sync                 # BlueNode (../BlueNode/backend, editable), faster-whisper, numpy, sounddevice, pytest
-uv run pytest           # BLUENODE_OFFLINE=1 skips the install-as-a-pack test (it needs PyPI)
+uv sync                 # Wirefly (../wirefly/backend, editable), faster-whisper, numpy, sounddevice, pytest
+uv run pytest           # WIREFLY_OFFLINE=1 skips the install-as-a-pack test (it needs PyPI)
 ```
 
-The pack is what BlueNode reads from the repository: `requirements.txt`, the package `bluenode_voice/`
+The pack is what Wirefly reads from the repository: `requirements.txt`, the package `wirefly_voice/`
 (audio helpers, no node) and the node file at the root (`voice_nodes.py`). `pyproject.toml` and `tests/` are
 for development only.

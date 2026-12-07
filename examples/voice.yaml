@@ -46,14 +46,14 @@ nodes:
     output: msg.voice
   wires: []
 
-# ---- 2. BlueNode speaks (local system voice; espeak-ng on Linux)
+# ---- 2. Wirefly speaks (local system voice; espeak-ng on Linux)
 - id: vo-say
   type: inject
   x: 0
   y: 160
   config:
     name: say hello
-    payload: Bonjour, je suis BlueNode
+    payload: Bonjour, je suis Wirefly
   wires: [[vo-tts]]
 - id: vo-tts
   type: voice-text-to-speech

@@ -13,8 +13,8 @@ import pytest
 from pydantic import ValidationError
 
 import voice_nodes
-from bluenode.testing import NodeHarness
-from bluenode_voice import audio
+from wirefly.testing import NodeHarness
+from wirefly_voice import audio
 from voice_nodes import NODES, Microphone, SpeechToText, TextToSpeech, VoiceActivity
 
 CLASSES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity]

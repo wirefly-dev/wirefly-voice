@@ -1,14 +1,14 @@
-# Development only: BlueNode installs this pack from git (requirements.txt, the package, the node files).
+# Development only: Wirefly installs this pack from git (requirements.txt, the package, the node files).
 [project]
-name = "bluenode-voice"
+name = "wirefly-voice"
 version = "0.1.0"
-description = "Voice nodes for BlueNode: microphone, speech to text, text to speech, voice activity"
+description = "Voice nodes for Wirefly: microphone, speech to text, text to speech, voice activity"
 requires-python = ">=3.13"
 dependencies = []
 
 [dependency-groups]
 dev = [
-    "bluenode",
+    "wirefly",
     "faster-whisper>=1.1",
     "numpy>=2",
     "sounddevice>=0.5",
@@ -20,11 +20,11 @@ dev = [
 package = false
 
 [tool.uv.sources]
-bluenode = { path = "../BlueNode/backend", editable = true }
+wirefly = { path = "../wirefly/backend", editable = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["network: needs PyPI (skipped with BLUENODE_OFFLINE=1)"]
+markers = ["network: needs PyPI (skipped with WIREFLY_OFFLINE=1)"]
