@@ -7,9 +7,11 @@ API can do the speech to text and the text to speech instead.
 ## Install
 
 In Wirefly: **Manage palette** › **Install** › *From git*, give this repository's address,
-`https://github.com/wirefly-dev/wirefly-voice` (a path to a local clone works too), check the preview (the code, and the Python packages it installs: faster-whisper, numpy,
-sounddevice and what they need, about 375 MB the first time), then **Install**. The nodes appear in the
-palette's **Voice** category.
+`https://github.com/wirefly-dev/wirefly-voice` (a path to a local clone works too), then **Preview**. Wirefly
+reads `wirefly-pack.toml` and shows every check it made: the Wirefly version it needs (0.7 or later), the node
+file, the Python packages it installs (faster-whisper, numpy, sounddevice and what they need, about 375 MB the
+first time), and whether the system libraries below are found. Read the code, then **Install**. The nodes
+appear in the palette's **Voice** category.
 
 Two system libraries are yours to install, pip cannot:
 
@@ -45,8 +47,6 @@ After installing the pack, copy the file into the project's `flows/` folder and 
 cp examples/voice.yaml <project>/flows/
 ```
 
-## Troubleshooting
-
 ## Test flows
 
 `examples/tests` is a Wirefly project that checks the nodes for real, with your microphone, speaker, the
@@ -65,6 +65,8 @@ and restart Wirefly:
 cp -r examples/tests/{flows,dashboard.yaml,wirefly.yaml} <project>/
 ```
 
+## Troubleshooting
+
 - **`sounddevice cannot load … (install PortAudio)`**: install PortAudio (see above).
 - **The nodes are missing from the palette after an install**: the Python packages are still installing,
   or their install failed: **Manage palette** › **Packs** says why, with **Retry**.
@@ -81,6 +83,11 @@ uv run pytest           # WIREFLY_OFFLINE=1 skips the install-as-a-pack test (it
                         # WIREFLY_NO_AUDIO=1 the test flows (they need a microphone, a speaker, espeak-ng)
 ```
 
-The pack is what Wirefly reads from the repository: `requirements.txt`, the package `wirefly_voice/`
-(audio helpers, no node) and the node file at the root (`voice_nodes.py`). `pyproject.toml` and `tests/` are
+The pack is what `wirefly-pack.toml` names: the node file at the root (`voice_nodes.py`), the package
+`wirefly_voice/` (audio helpers, no node) and the Python dependencies. `pyproject.toml` and `tests/` are
 for development only.
+
+## License
+
+GPL-3.0-or-later (see `LICENSE`), so that the pack can use GPL voices such as Piper. Wirefly itself is
+Apache-2.0: the pack is installed next to it, not into it.

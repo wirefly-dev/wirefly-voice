@@ -41,10 +41,14 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert r.status_code == 200, r.text
             p = r.json()
             assert p["commit"] == head
-            assert p["ok"], [(f["file"], f["problems"]) for f in p["files"] if not f["ok"]]
+            assert p["ok"], [c for c in p["checks"] if c["state"] == "error"]
+            assert p["name"] == "voice" and p["manifest"]["pack"]["title"] == "Voice"
             assert p["requirements"] == ["faster-whisper>=1.1", "numpy>=2", "sounddevice>=0.5"]
             assert p["package"] == "wirefly_voice"
             assert sorted(f["file"] for f in p["files"]) == ["voice_nodes.py"]
+            states = {c["id"]: c["state"] for c in p["checks"]}
+            assert [k for k, v in states.items() if v not in ("ok", "warning")] == []
+            assert {"manifest", "name", "wirefly", "platform", "links", "nodes", "package", "requires", "examples", "tests"} <= set(states)
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}
             assert TYPES <= set(types)

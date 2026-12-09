@@ -1,4 +1,4 @@
-# Development only: Wirefly installs this pack from git (requirements.txt, the package, the node files).
+# Development only: Wirefly installs this pack from git (wirefly-pack.toml says what it is).
 [project]
 name = "wirefly-voice"
 version = "0.1.0"

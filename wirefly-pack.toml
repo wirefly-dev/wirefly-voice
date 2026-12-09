@@ -1,0 +1,41 @@
+# What Wirefly reads to install this pack: see "Make a pack" in Wirefly's documentation.
+[pack]
+name = "voice"
+title = "Voice"
+version = "0.2.0"
+description = "Microphone, speech to text, text to speech, voice activity"
+license = "GPL-3.0-or-later"
+authors = ["X99"]
+homepage = "https://github.com/wirefly-dev/wirefly-voice"
+wirefly = ">=0.7"
+
+[python]
+package = "wirefly_voice"
+requires = ["faster-whisper>=1.1", "numpy>=2", "sounddevice>=0.5"]
+
+[nodes]
+files = ["voice_nodes.py"]
+
+[[system]]
+name = "PortAudio"
+why = "the microphone and playing audio"
+platforms = ["linux"]
+install = { arch = "portaudio", debian = "libportaudio2", fedora = "portaudio" }
+
+[[system]]
+name = "espeak-ng"
+why = "local text to speech"
+platforms = ["linux"]
+binary = "espeak-ng"
+install = { arch = "espeak-ng", debian = "espeak-ng", fedora = "espeak-ng" }
+
+[[downloads]]
+what = "Whisper model"
+size = "75 MB (tiny) to 3 GB (large)"
+when = "the first time a Speech to text node runs locally"
+
+[examples]
+flows = ["examples/voice.yaml"]
+
+[tests]
+flows = "examples/tests"
