@@ -3,9 +3,10 @@
 Audio goes through in chunks of 96 ms (float32 samples at 16 kHz, as Whisper takes them). A voice activity
 detector (Silero, the one faster-whisper ships) cuts it into utterances. For each utterance Whisper says how
 likely it is that it starts with a wake word: the words are aligned with the audio and each one gets the
-probability Whisper gives it there. This does not depend on how Whisper would spell the words (a French voice
-saying "Wirefly" is transcribed "ouïflé"), and nothing is transcribed until a wake word is heard. Then the
-utterance is transcribed with the wake word as its forced beginning: what follows it is the command. A wake
+probability Whisper gives it there, compared with the probability of the words Whisper hears there itself (so
+that a muffled microphone lowers both, not the score). This does not depend on how Whisper would spell the
+words (a French voice saying "Wirefly" is transcribed "ouïflé"). Then the utterance is transcribed with the
+wake word as its forced beginning: what follows it is the command. A wake
 word said alone waits for the command in the next utterance, if it starts within the command timeout.
 
 The Detector knows nothing of microphones, nodes or Whisper: the Wake word node feeds it the microphone or a
@@ -29,7 +30,7 @@ END_SILENCE = 6  # chunks of silence (~0.6 s) that end an utterance
 MIN_SPEECH = 3  # chunks of speech (~0.3 s) for an utterance to count: shorter is a knock, a click
 MAX_UTTERANCE = int(15 * RATE / CHUNK)  # chunks: an utterance that does not end is cut after 15 s
 SPEECH_PROBABILITY = 0.5
-SCALE = 16.0  # score = 1 + (mean log-probability of the least likely word) / SCALE, at least 0
+SCALE = 10.0  # score = 1 + margin / SCALE: the margin is in mean log-probability per word, 0 when Whisper hears the wake word itself
 
 WAKE, COMMAND = 0, 1  # the Wake word node's outputs
 
@@ -116,6 +117,7 @@ class WhisperWake:
         return self._tokenizers[language]
 
     def score(self, samples: Any) -> Heard:
+        """How much likelier the wake word is than what Whisper hears there itself (0 to 1)."""
         import numpy as np
 
         extractor = self.model.feature_extractor
@@ -127,21 +129,37 @@ class WhisperWake:
         language = self.language or self.model.model.detect_language(encoded)[0][0][0].strip("<|>")
         tokenizer = self._tokenizer(language)
         start = [*tokenizer.sot_sequence, tokenizer.no_timestamps]
+
+        def words(text: str) -> list[float]:
+            """The mean log-probability of each word of `text`, aligned with the start of the utterance."""
+            ids = tokenizer.encode(" " + text.strip())
+            [result] = self.model.model.align(encoded, start, [ids], [frames])
+            found: list[list[float]] = []
+            for token, prob in zip(ids, result.text_token_probs, strict=True):
+                if not found or tokenizer.decode([token]).startswith(" "):
+                    found.append([])
+                found[-1].append(float(np.log(max(prob, 1e-12))))
+            return [sum(word) / len(word) for word in found]
+
+        heard, _ = self._free(samples, language)
         best = Heard(self.wakes[0], self.wakes[0], 0.0)
+        if not normalize(heard):
+            return best  # Whisper hears no words: no wake word either
         for wake in self.wakes:
             for said in dict.fromkeys([wake, wake.capitalize(), wake.title()]):
-                ids = tokenizer.encode(" " + said)
-                [result] = self.model.model.align(encoded, start, [ids], [frames])
-                words: list[list[float]] = []
-                for token, prob in zip(ids, result.text_token_probs, strict=True):
-                    if not words or tokenizer.decode([token]).startswith(" "):
-                        words.append([])
-                    words[-1].append(float(np.log(max(prob, 1e-12))))
-                weakest = min(sum(word) / len(word) for word in words)
-                score = round(max(0.0, 1 + weakest / SCALE), 2)
+                wake_words = words(said)
+                own = words(heard)[: len(wake_words)]  # as many of the words Whisper hears there
+                margin = sum(wake_words) / len(wake_words) - sum(own) / len(own)
+                score = round(min(1.0, max(0.0, 1 + margin / SCALE)), 2)
                 if score > best.score:
                     best = Heard(wake, said, score)
         return best
+
+    def _free(self, samples: Any, language: str | None) -> tuple[str, str]:
+        segments, info = self.model.transcribe(
+            samples, language=language or None, beam_size=1, without_timestamps=True, condition_on_previous_text=False
+        )
+        return "".join(segment.text for segment in segments).strip(), info.language
 
     def transcribe(self, samples: Any, prefix: str | None) -> tuple[str, str]:
         segments, info = self.model.transcribe(

@@ -371,7 +371,7 @@ class WakeWord(Node):
     """Listens for a wake word ("ok wirefly"…), then for the command said after it.
 
     It listens to the microphone without end and runs Whisper, on this computer, on what sounds like speech:
-    nothing leaves the computer, and nothing is transcribed until the wake word is heard. The wake word is any
+    nothing leaves the computer, and nothing is sent on until the wake word is heard. The wake word is any
     words you like, in any language: nothing to train. Say it first, the command after it.
 
     ### Inputs

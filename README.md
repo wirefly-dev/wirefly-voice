@@ -42,9 +42,9 @@ Two system libraries are yours to install, pip cannot:
   downloaded the first time it speaks (60 to 115 MB), into `~/.cache/wirefly-voice/piper` (or
   `$WIREFLY_VOICE_CACHE`). Flows made before Piper, with *Provider* local, keep the system voice.
 - **Wake word** listens without end and runs Whisper (`base` by default, 145 MB) on what sounds like
-  speech, on this computer: nothing is transcribed until it hears the wake word. Choose any words, in any
+  speech, on this computer: nothing is sent on until it hears the wake word. Choose any words, in any
   language, nothing to train (two or three syllables are best); several are separated by commas. Whisper
-  aligns the wake words with each utterance and gives them a score: **Match** sets how sure it must be (the
+  aligns the wake words with each utterance and scores them against what it hears there itself: **Match** sets how sure it must be (the
   status shows the score of what was not taken, to tune it). The command follows the wake word, in the same
   breath or after a pause shorter than **Command timeout**: output 1 sends when the wake word is heard,
   output 2 the command. `start` and `stop` turn the microphone on and off; WAV audio is searched instead.

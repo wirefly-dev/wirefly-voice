@@ -137,7 +137,7 @@ def test_a_command_started_in_time_is_waited_for() -> None:
     assert [(o, f["payload"]) for o, f in events] == [(WAKE, "ok wirefly"), (COMMAND, "Ferme les volets")]
 
 
-def test_a_sentence_without_the_wake_word_is_never_transcribed() -> None:
+def test_a_sentence_without_the_wake_word_sends_nothing() -> None:
     d, ears = detector()
     assert run(d, audio((0.40, 1.5), (0, 1), (0.40, 1), (0, 1))) == []
     assert ears.scored == [0.40, 0.40] and ears.transcribed == []
