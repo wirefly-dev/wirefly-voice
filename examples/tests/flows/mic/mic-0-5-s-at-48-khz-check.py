@@ -13,6 +13,9 @@ def wav_info(data):
 
 
 def verdict(msgs):
+    errors = [m["error"]["message"] for m in msgs if "error" in m]  # the microphone or the speaker failed
+    if errors:
+        return False, errors
     import struct
 
     def recorded(m, rate, seconds):

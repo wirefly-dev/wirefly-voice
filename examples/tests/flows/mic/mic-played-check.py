@@ -13,6 +13,9 @@ def wav_info(data):
 
 
 def verdict(msgs):
+    errors = [m["error"]["message"] for m in msgs if "error" in m]  # the microphone or the speaker failed
+    if errors:
+        return False, errors
     m = msgs[0]
     return len(msgs) == 1 and m["payload"] == "Bonjour tout le monde" and "mime" not in m, (m.get("payload"), m.get("mime"))
 

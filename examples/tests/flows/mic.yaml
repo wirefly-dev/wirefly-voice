@@ -195,3 +195,49 @@ nodes:
     label: Microphone · Play sends the message on
     property: ok
   wires: []
+- id: mic-1-s-at-16-khz-error
+  type: catch
+  x: 1150
+  y: 60
+  config:
+    scope: selected nodes
+    nodes:
+    - mic-1-s-at-16-khz-n0
+  wires: [[mic-1-s-at-16-khz-check]]
+- id: mic-0-5-s-at-48-khz-error
+  type: catch
+  x: 1150
+  y: 220
+  config:
+    scope: selected nodes
+    nodes:
+    - mic-0-5-s-at-48-khz-n0
+  wires: [[mic-0-5-s-at-48-khz-check]]
+- id: mic-two-microphones-at-once-error
+  type: catch
+  x: 1150
+  y: 380
+  config:
+    scope: selected nodes
+    nodes:
+    - mic-two-microphones-at-once-n0
+    - mic-two-microphones-at-once-second
+  wires: [[mic-two-microphones-at-once-check]]
+- id: mic-speak-while-recording-error
+  type: catch
+  x: 1150
+  y: 540
+  config:
+    scope: selected nodes
+    nodes:
+    - mic-speak-while-recording-n0
+  wires: [[mic-speak-while-recording-check]]
+- id: mic-played-error
+  type: catch
+  x: 1150
+  y: 610
+  config:
+    scope: selected nodes
+    nodes:
+    - mic-speak-while-recording-say
+  wires: [[mic-played-check]]

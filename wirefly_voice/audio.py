@@ -1,7 +1,7 @@
 """Audio helpers of the Wirefly voice pack: WAV bytes, voice activity, local speech commands.
 
 Audio travels between nodes as mono 16-bit PCM WAV bytes (`msg.mime == "audio/wav"`).
-numpy, sounddevice and faster-whisper come from the pack's requirements.txt, imported on first use, so
+numpy, sounddevice, faster-whisper and piper-tts come from the pack's requirements (wirefly-pack.toml), imported on first use, so
 the node file loads (and the palette lists the nodes) even before they are installed.
 """
 
@@ -11,7 +11,9 @@ import io
 import shutil
 import sys
 import threading
+import time
 import wave
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +22,7 @@ from wirefly.node import Msg
 
 
 def voice_import(name: str) -> Any:
-    """Import one of the pack's dependencies (requirements.txt), with a useful error when it (or PortAudio) is missing."""
+    """Import one of the pack's dependencies (wirefly-pack.toml), with a useful error when it (or PortAudio) is missing."""
     try:
         return __import__(name)
     except ImportError as exc:
@@ -86,27 +88,95 @@ def whisper_audio(data: bytes) -> Any:
 # sounddevice's rec(), play() and wait() share one stream for the whole process: a second call stops the
 # first (a recording ends early, filled with zeros) and calls from two threads can crash PortAudio. Each
 # recording and each playback here has a stream of its own; opening and closing them take turns.
+#
+# A sound server that never answers (an output device gone, a stuck PipeWire) blocks PortAudio's open, read
+# and write calls for good. Opening runs in a daemon thread given OPEN_TIMEOUT seconds, and reads and writes
+# only take what the device is ready for: a stuck device is an error after a few seconds, never a hung node
+# (nor a Wirefly that cannot stop).
 _streams = threading.Lock()
 CHUNK_S = 0.1  # a stop is noticed within this many seconds
+OPEN_TIMEOUT = 10.0  # seconds for the sound server to open a stream
+STALL_TIMEOUT = 5.0  # seconds a started stream may go without taking or giving any audio
+POLL_S = 0.005
+
+
+def _open(factory: Callable[[], Any], what: str) -> Any:
+    """factory() then start(), in a daemon thread: DesktopError if the sound server does not answer in time."""
+    if not _streams.acquire(timeout=OPEN_TIMEOUT):
+        raise DesktopError(f"the {what} does not answer: an earlier stream is still opening (check the sound settings)")
+    result: dict[str, Any] = {}
+    abandoned = threading.Event()
+
+    def opening() -> None:
+        try:
+            stream = factory()
+            stream.start()
+            if abandoned.is_set():  # it answered too late: nobody will use it
+                stream.close()
+            else:
+                result["stream"] = stream
+        except BaseException as exc:  # noqa: BLE001 - handed over to the caller
+            result["error"] = exc
+        finally:
+            _streams.release()
+
+    thread = threading.Thread(target=opening, name=f"open the {what}", daemon=True)
+    thread.start()
+    thread.join(OPEN_TIMEOUT)
+    if thread.is_alive():
+        abandoned.set()
+        raise DesktopError(f"the {what} does not answer after {OPEN_TIMEOUT:g} s: check the sound settings (is the device there?)")
+    if "error" in result:
+        raise result["error"]
+    return result["stream"]
+
+
+def _close(stream: Any, drain: bool) -> None:
+    """stop() (lets the last buffers play) if `drain`, then close(); a stuck device is left behind, not waited for."""
+
+    def closing() -> None:
+        with _streams:
+            try:
+                if drain:
+                    stream.stop()
+            finally:
+                stream.close()
+
+    thread = threading.Thread(target=closing, name="close an audio stream", daemon=True)
+    thread.start()
+    thread.join(OPEN_TIMEOUT)
+
+
+def _ready(stream: Any, attr: str, stop: threading.Event, what: str) -> int:
+    """Frames the stream can take or give now (`attr`: write_available / read_available); 0 once `stop` is set."""
+    deadline = time.monotonic() + STALL_TIMEOUT
+    while not stop.is_set():
+        frames = getattr(stream, attr)
+        if frames > 0:
+            return frames
+        if time.monotonic() > deadline:
+            raise DesktopError(f"the {what} stopped for {STALL_TIMEOUT:g} s: check the sound settings")
+        time.sleep(POLL_S)
+    return 0
 
 
 def record_pcm(frames: int, rate: int, device: str | int | None, stop: threading.Event) -> Any:
     """`frames` int16 samples from the microphone (fewer if `stop` is set first), on a stream of its own."""
     np = voice_import("numpy")
     sd = voice_import("sounddevice")
-    with _streams:
-        stream = sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device)
-        stream.start()
+    stream = _open(lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device), "microphone")
     chunks = []
     try:
         left, step = frames, max(1, int(rate * CHUNK_S))
-        while left > 0 and not stop.is_set():
-            data, _overflowed = stream.read(min(step, left))
+        while left > 0:
+            ready = _ready(stream, "read_available", stop, "microphone")
+            if not ready:
+                break
+            data, _overflowed = stream.read(min(step, left, ready))
             chunks.append(np.asarray(data).reshape(-1).copy())
             left -= len(chunks[-1])
     finally:
-        with _streams:
-            stream.close()
+        _close(stream, drain=False)
     return np.concatenate(chunks) if chunks else np.zeros(0, np.int16)
 
 
@@ -116,20 +186,18 @@ def play_wav(data: bytes, stop: threading.Event) -> None:
     sd = voice_import("sounddevice")
     pcm, rate = pcm_from_wav(data)
     samples = pcm.astype(np.float32) / 32768.0
-    with _streams:
-        stream = sd.OutputStream(samplerate=rate, channels=1, dtype="float32")
-        stream.start()
+    stream = _open(lambda: sd.OutputStream(samplerate=rate, channels=1, dtype="float32"), "audio output")
     try:
-        step = max(1, int(rate * CHUNK_S))
-        for start in range(0, len(samples), step):
-            if stop.is_set():
+        pos, step = 0, max(1, int(rate * CHUNK_S))
+        while pos < len(samples):
+            ready = _ready(stream, "write_available", stop, "audio output")
+            if not ready:
                 break
-            stream.write(samples[start : start + step].reshape(-1, 1))
+            n = min(step, ready, len(samples) - pos)
+            stream.write(samples[pos : pos + n].reshape(-1, 1))
+            pos += n
     finally:
-        with _streams:
-            if not stop.is_set():
-                stream.stop()  # lets the last buffers play
-            stream.close()
+        _close(stream, drain=not stop.is_set())
 
 
 def speech_segments(

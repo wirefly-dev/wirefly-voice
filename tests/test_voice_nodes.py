@@ -167,6 +167,8 @@ class FakeSoundDevice(types.ModuleType):
         self.outputs: list[dict] = []
         self.on_read = lambda stream: None  # called before each read, from the recording thread
         self.on_write = lambda stream: None  # called before each write, from the playing thread
+        self.on_open = lambda stream: None  # called by start(), from the opening thread (block it: a stuck server)
+        self.available = 1 << 20  # frames a stream can take or give at once (0: a stalled device)
         test = self
 
         class InputStream:
@@ -175,7 +177,11 @@ class FakeSoundDevice(types.ModuleType):
                 test.inputs.append({"stream": self, **kw})
 
             def start(self) -> None:
-                pass
+                test.on_open(self)
+
+            @property
+            def read_available(self) -> int:
+                return test.available
 
             def read(self, frames: int):
                 import numpy as np
@@ -193,7 +199,11 @@ class FakeSoundDevice(types.ModuleType):
                 test.outputs.append({"stream": self, **kw})
 
             def start(self) -> None:
-                pass
+                test.on_open(self)
+
+            @property
+            def write_available(self) -> int:
+                return test.available
 
             def write(self, samples) -> None:
                 assert samples.ndim == 2 and samples.shape[1] == 1
@@ -466,6 +476,67 @@ async def test_speaking_while_recording(monkeypatch: pytest.MonkeyPatch, sd: Fak
     assert sum(sd.outputs[0]["stream"].written) == 8000
     await mic.stop()
     await tts.stop()
+
+
+@needs_numpy
+def test_an_audio_output_that_never_opens_is_an_error_not_a_hang(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice) -> None:
+    import threading
+    import time
+
+    monkeypatch.setattr(audio, "OPEN_TIMEOUT", 0.2)
+    stuck = threading.Event()
+    sd.on_open = lambda stream: stuck.wait(5)  # PortAudio waiting for a sound server that does not answer
+    t = time.monotonic()
+    with pytest.raises(audio.DesktopError, match="audio output does not answer after 0.2 s"):
+        audio.play_wav(wav_bytes([1] * 100), threading.Event())
+    with pytest.raises(audio.DesktopError, match="microphone does not answer: an earlier stream is still opening"):
+        audio.record_pcm(100, RATE, None, threading.Event())
+    assert time.monotonic() - t < 2
+    stuck.set()  # it answers at last: the late stream is closed, the next ones open again
+    for _ in range(100):
+        if sd.outputs[0]["stream"].closed:
+            break
+        time.sleep(0.01)
+    assert sd.outputs[0]["stream"].closed
+    sd.on_open = lambda stream: None
+    assert len(audio.record_pcm(100, RATE, None, threading.Event())) == 100
+
+
+@needs_numpy
+@pytest.mark.parametrize("what", ["play", "record"])
+def test_a_stalled_device_is_an_error(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice, what: str) -> None:
+    import threading
+
+    monkeypatch.setattr(audio, "STALL_TIMEOUT", 0.2)
+    sd.available = 0
+    with pytest.raises(audio.DesktopError, match="stopped for 0.2 s"):
+        if what == "play":
+            audio.play_wav(wav_bytes([1] * 100), threading.Event())
+        else:
+            audio.record_pcm(100, RATE, None, threading.Event())
+    streams = sd.outputs if what == "play" else sd.inputs
+    assert streams[0]["stream"].closed
+
+
+@needs_numpy
+def test_stop_while_the_device_is_stalled(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice) -> None:
+    import threading
+
+    sd.available = 0
+    stop = threading.Event()
+    threading.Timer(0.1, stop.set).start()
+    audio.play_wav(wav_bytes([1] * 100), stop)  # returns once stopped, no error
+    out = sd.outputs[0]["stream"]
+    assert out.written == [] and out.closed and not out.stopped
+
+
+@needs_numpy
+def test_writes_only_what_the_device_takes(sd: FakeSoundDevice) -> None:
+    import threading
+
+    sd.available = 300
+    audio.play_wav(wav_bytes([1] * 1000), threading.Event())
+    assert sd.outputs[0]["stream"].written == [300, 300, 300, 100]
 
 
 async def test_text_to_speech_remote(monkeypatch: pytest.MonkeyPatch) -> None:
