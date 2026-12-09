@@ -8,7 +8,7 @@ voice); an OpenAI-compatible API can do the speech to text and the text to speec
 
 In Wirefly: **Manage palette** › **Install** › *From git*, give this repository's address,
 `https://github.com/wirefly-dev/wirefly-voice` (a path to a local clone works too), then **Preview**. Wirefly
-reads `wirefly-pack.toml` and shows every check it made: the Wirefly version it needs (0.7 or later), the node
+reads `wirefly-pack.toml` and shows every check it made: the Wirefly version it needs (0.8 or later), the node
 file, the Python packages it installs (faster-whisper, piper-tts, numpy, sounddevice and what they need, about
 410 MB the first time), and whether the system libraries below are found. Read the code, then **Install**. The nodes
 appear in the palette's **Voice** category.
