@@ -1,4 +1,4 @@
-"""Wirefly voice pack: microphone, speech to text, text to speech, voice activity.
+"""Wirefly voice pack: microphone, speech to text, text to speech, voice activity, wake word.
 
 Install it from Manage palette › Install › From git; Wirefly installs faster-whisper, piper-tts, numpy and
 sounddevice (listed in wirefly-pack.toml). PortAudio (microphone, playback) and, on Linux, espeak-ng (the system
@@ -8,6 +8,7 @@ voice; Piper does not need it) are system libraries to install yourself.
 from __future__ import annotations
 
 import asyncio
+import queue
 import tempfile
 import threading
 from pathlib import Path
@@ -18,17 +19,18 @@ from pydantic import Field, model_validator
 
 from wirefly.desktop.system import DesktopError, run
 from wirefly.node import Msg, Node, SendFn
-from wirefly_voice import piper
+from wirefly_voice import piper, wake
 from wirefly_voice.audio import (
     bytes_payload,
+    listen_pcm,
     local_tts_command,
     pcm_from_wav,
     play_wav,
     record_pcm,
     speech_segments,
-    voice_import,
     wav_bytes,
     whisper_audio,
+    whisper_models,
 )
 
 
@@ -129,20 +131,14 @@ class SpeechToText(Node):
         timeout: float = Field(default=60, ge=1, le=600, title="Timeout")
 
     async def on_start(self) -> None:
-        self._whisper: tuple[str, Any] | None = None
         self.status("grey", "ready")
 
     async def on_stop(self) -> None:
-        self._whisper = None  # frees the model memory
+        whisper_models.release(self)  # frees the model memory, unless another node uses it
 
     def _model(self) -> Any:
         """The local Whisper model, loaded on first use (in a worker thread) and kept."""
-        key = f"{self.config.model}@{self.config.device}"
-        if self._whisper is None or self._whisper[0] != key:
-            whisper = voice_import("faster_whisper")
-            model = whisper.WhisperModel(self.config.model, device=self.config.device, compute_type="int8")
-            self._whisper = (key, model)
-        return self._whisper[1]
+        return whisper_models.get(self, self.config.model, self.config.device)
 
     async def on_message(self, msg: Msg, send: SendFn) -> None:
         data, mime = bytes_payload(msg)
@@ -371,4 +367,202 @@ class VoiceActivity(Node):
             await send(out, 0)
 
 
-NODES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity]
+class WakeWord(Node):
+    """Listens for a wake word ("ok wirefly"…), then for the command said after it.
+
+    It listens to the microphone without end and runs Whisper, on this computer, on what sounds like speech:
+    nothing leaves the computer, and nothing is transcribed until the wake word is heard. The wake word is any
+    words you like, in any language: nothing to train. Say it first, the command after it.
+
+    ### Inputs
+    - **Input** — `start` or `stop` in `payload` starts or stops listening to the microphone. WAV audio
+      (`payload` bytes, as the Microphone sends them, or a file path in `filename`) is searched for the wake
+      word instead, as if it was heard: its messages are this one's, with the fields below.
+
+    ### Outputs
+    - **wake** — as soon as the wake word is heard: `payload` and `wake` are the wake word (as written in the
+      settings), `text` what was heard, `score` how sure Whisper is (0 to 1), `language` the language spoken.
+    - **command** — with *Listen for a command*: `payload` and `command` are what was said after the wake word,
+      in the same breath ("ok wirefly, turn on the light") or after a pause shorter than the command timeout;
+      empty if nothing was said in time. `wake` is the wake word, `text` and `language` what was heard.
+
+    ### Settings
+    - **Wake words** — the words to listen for; several are separated by commas (`ok wirefly, hey home`).
+      Two or three syllables are best: a short word is heard in too many sentences.
+    - **Listen for a command** — off, only the wake output sends.
+    - **Command timeout** — seconds of silence after the wake word before giving up on the command.
+    - **Match** — how sure Whisper must be that a wake word was said, from 0.1 (loose: more false wakes) to
+      0.9 (strict: say it clearly). When it is not heard, the status shows the best score of what was said.
+    - **Model** — Whisper size: `base` (default, 145 MB), `tiny` (75 MB, faster, more mistakes), `small`
+      (480 MB, better for commands). Downloaded the first time, then kept loaded.
+    - **Language** — ISO code such as `fr`; empty to detect it, which is less reliable on short sentences.
+    - **Listen on start** — listen to the microphone as soon as the flow is deployed, without `start`.
+    - **Microphone** — input device name (or part of it) or index; empty for the system default.
+    - **Local device** — *cuda* (or *auto*) runs Whisper on an NVIDIA GPU.
+
+    A wake word is heard about half a second after it is said. The microphone also hears this computer's
+    speakers: a spoken reply to the wake output may end up in the command.
+    """
+
+    type = "voice-wake-word"
+    label = "Wake word"
+    category = "voice"
+    icon = "ear"
+    inputs = 1
+    outputs = 2
+    output_labels = ["wake", "command"]
+
+    class Config(Node.Config):
+        wake_words: str = Field(default="ok wirefly", title="Wake words", max_length=500)
+        command: bool = Field(default=True, title="Listen for a command")
+        timeout: float = Field(default=5, ge=0.5, le=60, title="Command timeout")
+        match: float = Field(default=0.5, ge=0.1, le=0.95, title="Match")
+        model: str = Field(default="base", title="Model", examples=["tiny", "base", "small", "medium", "large-v3"])
+        language: str = Field(default="", title="Language")
+        listen: bool = Field(default=True, title="Listen on start")
+        microphone: str = Field(default="", title="Microphone")
+        device: Literal["cpu", "cuda", "auto"] = Field(default="cpu", title="Local device")
+
+    async def on_start(self) -> None:
+        self._halt: threading.Event | None = None  # set to stop the microphone
+        self._wakes = wake.parse_wake_words(self.config.wake_words)  # a bad setting fails the deploy
+        if self.config.listen:
+            self._listen()
+        else:
+            self.status("grey", "not listening")
+
+    async def on_stop(self) -> None:
+        if self._halt is not None:
+            self._halt.set()
+        whisper_models.release(self)  # frees the model memory, unless another node uses it
+
+    # ---- Whisper
+
+    def _model(self) -> Any:
+        """The Whisper model, loaded on first use (in a worker thread) and kept."""
+        return whisper_models.get(self, self.config.model, self.config.device)
+
+    def _detector(self) -> wake.Detector:
+        """In a worker thread: loads the model the first time."""
+        c = self.config
+        ears = wake.WhisperWake(self._model(), self._wakes, c.language.strip().lower())
+        return wake.Detector(ears, wake.silero(), command=c.command, timeout=c.timeout, min_score=c.match)
+
+    def _listening(self) -> str:
+        return f"listening for “{self._wakes[0]}”" + (f" (+{len(self._wakes) - 1})" if len(self._wakes) > 1 else "")
+
+    def _show(self, events: list[wake.Event]) -> None:
+        for output, fields in events:
+            if output == wake.WAKE and self.config.command:
+                self.status("yellow", f"{fields['wake']}: listening for the command")
+            elif output == wake.WAKE:
+                self.status("green", f"heard “{fields['text']}”"[:120])
+            elif fields["command"]:
+                self.status("green", f"command: {fields['command']}"[:120])
+            else:
+                self.status("grey", f"{fields['wake']}: no command")
+
+    # ---- the microphone
+
+    def _listen(self) -> None:
+        if self._halt is not None and not self._halt.is_set():
+            return  # already listening
+        self._halt = threading.Event()
+        self.create_task(self._microphone(self._halt))
+
+    async def _microphone(self, halt: threading.Event) -> None:
+        device: str | int | None = self.config.microphone.strip() or None
+        if isinstance(device, str) and device.isdigit():
+            device = int(device)
+        chunks: queue.Queue[Any] = queue.Queue(maxsize=200)  # ~20 s of audio waiting for a slow transcription
+
+        def read() -> None:
+            try:
+                for chunk in listen_pcm(wake.RATE, device, halt, wake.CHUNK):
+                    while not halt.is_set():
+                        try:
+                            chunks.put(chunk.astype("float32") / 32768.0, timeout=0.1)
+                            break
+                        except queue.Full:
+                            continue
+            except BaseException as exc:  # noqa: BLE001 - handed over to the node
+                chunks.put(exc)
+            finally:
+                chunks.put(None)
+
+        def step() -> tuple[list[wake.Event], bool]:
+            """The events of the audio read so far (waits for some); False once the microphone is closed."""
+            items = [chunks.get()]
+            while True:
+                try:
+                    items.append(chunks.get_nowait())
+                except queue.Empty:
+                    break
+            events: list[wake.Event] = []
+            for item in items:
+                if item is None:
+                    return events, False
+                if isinstance(item, BaseException):
+                    raise item
+                events += detector.feed(item)
+            return events, True
+
+        try:
+            self.status("yellow", "loading the Whisper model")
+            detector = await asyncio.to_thread(self._detector)  # before listening: the first wake word must not wait for it
+            if halt.is_set():
+                return  # stopped while loading
+            threading.Thread(target=read, name=f"wake word {self.id}", daemon=True).start()
+            self.status("blue", self._listening())
+            more = True
+            while more:
+                events, more = await asyncio.to_thread(step)
+                if halt.is_set():
+                    return
+                self._show(events)
+                for output, fields in events:
+                    await self.send(self.new_message(**fields), output)
+                if events and not detector.waiting:
+                    self.status("blue", f"{self._listening()} · last: {events[-1][1]['payload'] or '(nothing)'}"[:120])
+                elif not events and detector.missed is not None and not detector.waiting:
+                    self.status("blue", f"{self._listening()} · not it (score {detector.missed:g})")
+                    detector.missed = None
+        except Exception:
+            if not halt.is_set():
+                self.status("red", "the microphone stopped")
+            raise
+        finally:
+            halt.set()  # closes the microphone
+
+    # ---- messages
+
+    async def on_message(self, msg: Msg, send: SendFn) -> None:
+        payload = msg.get("payload")
+        if isinstance(payload, str) and payload.strip().lower() in ("start", "stop"):
+            if payload.strip().lower() == "start":
+                self._listen()
+            elif self._halt is not None:
+                self._halt.set()
+                self.status("grey", "not listening")
+            return
+        if not isinstance(payload, bytes | bytearray) and not msg.get("filename"):
+            raise ValueError("send start, stop, or WAV audio (payload bytes or msg.filename)")
+        data, _ = bytes_payload(msg)
+
+        def search() -> tuple[list[wake.Event], float]:
+            detector = self._detector()
+            return detector.feed(whisper_audio(data)) + detector.finish(), detector.best
+
+        listening = self._halt is not None and not self._halt.is_set()
+        self.status("yellow", "searching the recording")
+        events, best = await asyncio.to_thread(search)
+        self._show(events)
+        if not events:
+            self.status("grey", f"no wake word in the recording (best score {best:g})")
+        for output, fields in events:
+            await send({**msg, **fields}, output)
+        if listening:
+            self.status("blue", self._listening())
+
+
+NODES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity, WakeWord]

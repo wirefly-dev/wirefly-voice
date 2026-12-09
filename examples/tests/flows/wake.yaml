@@ -1,0 +1,655 @@
+id: wake
+label: Wake word
+nodes:
+- id: wake-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Wake word
+    text: 'Piper says a few sentences, strung together with pauses into one recording, and the Wake word
+      node searches it (the microphone is not used: Listen on start is off). Whisper base (145 MB) is
+      downloaded the first time. Each check waits for the Complete node, so that what was not sent is
+      checked too.'
+  wires: []
+- id: wake-report
+  type: link-out
+  x: 1610
+  y: -90
+  config:
+    name: to the summary
+    channel: voice-tests-results
+  wires: []
+- id: wake-wake-word-and-command-in-one-breath-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: Wake word and command in one breath
+    once: true
+    payload: '{"say": ["Hey maison, allume la lumière du salon."], "voice": "fr_FR-siwis-medium", "pause":
+      1.0}'
+  wires: [[wake-wake-word-and-command-in-one-breath-rec]]
+- id: wake-wake-word-and-command-in-one-breath-rec
+  type: function
+  x: 230
+  y: 0
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-wake-word-and-command-in-one-breath-rec.py
+  wires: [[wake-wake-word-and-command-in-one-breath-n0], [wake-wake-word-and-command-in-one-breath-say]]
+- id: wake-wake-word-and-command-in-one-breath-say
+  type: voice-text-to-speech
+  x: 230
+  y: 70
+  config:
+    mode: bytes
+  wires: [[wake-wake-word-and-command-in-one-breath-rec]]
+- id: wake-wake-word-and-command-in-one-breath-done
+  type: complete
+  x: 690
+  y: 70
+  config:
+    nodes:
+    - wake-wake-word-and-command-in-one-breath-n0
+  wires: [[wake-wake-word-and-command-in-one-breath-check]]
+- id: wake-wake-word-and-command-in-one-breath-n0
+  type: voice-wake-word
+  x: 460
+  y: 0
+  config:
+    listen: false
+    language: fr
+    wake_words: hey maison
+  wires: [[wake-wake-word-and-command-in-one-breath-check], [wake-wake-word-and-command-in-one-breath-check]]
+- id: wake-wake-word-and-command-in-one-breath-error
+  type: catch
+  x: 920
+  y: 70
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-wake-word-and-command-in-one-breath-n0
+    - wake-wake-word-and-command-in-one-breath-rec
+    - wake-wake-word-and-command-in-one-breath-say
+  wires: [[wake-wake-word-and-command-in-one-breath-check]]
+- id: wake-wake-word-and-command-in-one-breath-check
+  type: function
+  x: 1380
+  y: 0
+  config:
+    name: 'check: Wake word and command in one breath'
+    code:
+      $file: wake/wake-wake-word-and-command-in-one-breath-check.py
+  wires: [[wake-wake-word-and-command-in-one-breath-light, wake-report]]
+- id: wake-wake-word-and-command-in-one-breath-light
+  type: ui-light
+  x: 1610
+  y: 0
+  config:
+    name: Wake word and command in one breath
+    group: Tests
+    label: Wake word · Wake word and command in one breath
+    property: ok
+  wires: []
+- id: wake-the-command-after-a-pause-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: The command after a pause
+    once: true
+    payload: '{"say": ["Hey maison.", "Ferme les volets."], "voice": "fr_FR-siwis-medium", "pause": 1.5}'
+  wires: [[wake-the-command-after-a-pause-rec]]
+- id: wake-the-command-after-a-pause-rec
+  type: function
+  x: 230
+  y: 160
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-the-command-after-a-pause-rec.py
+  wires: [[wake-the-command-after-a-pause-n0], [wake-the-command-after-a-pause-say]]
+- id: wake-the-command-after-a-pause-say
+  type: voice-text-to-speech
+  x: 230
+  y: 230
+  config:
+    mode: bytes
+  wires: [[wake-the-command-after-a-pause-rec]]
+- id: wake-the-command-after-a-pause-done
+  type: complete
+  x: 690
+  y: 230
+  config:
+    nodes:
+    - wake-the-command-after-a-pause-n0
+  wires: [[wake-the-command-after-a-pause-check]]
+- id: wake-the-command-after-a-pause-n0
+  type: voice-wake-word
+  x: 460
+  y: 160
+  config:
+    listen: false
+    language: fr
+    wake_words: hey maison
+  wires: [[wake-the-command-after-a-pause-check], [wake-the-command-after-a-pause-check]]
+- id: wake-the-command-after-a-pause-error
+  type: catch
+  x: 920
+  y: 230
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-the-command-after-a-pause-n0
+    - wake-the-command-after-a-pause-rec
+    - wake-the-command-after-a-pause-say
+  wires: [[wake-the-command-after-a-pause-check]]
+- id: wake-the-command-after-a-pause-check
+  type: function
+  x: 1380
+  y: 160
+  config:
+    name: 'check: The command after a pause'
+    code:
+      $file: wake/wake-the-command-after-a-pause-check.py
+  wires: [[wake-the-command-after-a-pause-light, wake-report]]
+- id: wake-the-command-after-a-pause-light
+  type: ui-light
+  x: 1610
+  y: 160
+  config:
+    name: The command after a pause
+    group: Tests
+    label: Wake word · The command after a pause
+    property: ok
+  wires: []
+- id: wake-nothing-said-in-time-in
+  type: inject
+  x: 0
+  y: 320
+  config:
+    name: Nothing said in time
+    once: true
+    payload: '{"say": ["Hey maison.", "Ferme les volets."], "voice": "fr_FR-siwis-medium", "pause": 3}'
+  wires: [[wake-nothing-said-in-time-rec]]
+- id: wake-nothing-said-in-time-rec
+  type: function
+  x: 230
+  y: 320
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-nothing-said-in-time-rec.py
+  wires: [[wake-nothing-said-in-time-n0], [wake-nothing-said-in-time-say]]
+- id: wake-nothing-said-in-time-say
+  type: voice-text-to-speech
+  x: 230
+  y: 390
+  config:
+    mode: bytes
+  wires: [[wake-nothing-said-in-time-rec]]
+- id: wake-nothing-said-in-time-done
+  type: complete
+  x: 690
+  y: 390
+  config:
+    nodes:
+    - wake-nothing-said-in-time-n0
+  wires: [[wake-nothing-said-in-time-check]]
+- id: wake-nothing-said-in-time-n0
+  type: voice-wake-word
+  x: 460
+  y: 320
+  config:
+    listen: false
+    language: fr
+    wake_words: hey maison
+    timeout: 1.5
+  wires: [[wake-nothing-said-in-time-check], [wake-nothing-said-in-time-check]]
+- id: wake-nothing-said-in-time-error
+  type: catch
+  x: 920
+  y: 390
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-nothing-said-in-time-n0
+    - wake-nothing-said-in-time-rec
+    - wake-nothing-said-in-time-say
+  wires: [[wake-nothing-said-in-time-check]]
+- id: wake-nothing-said-in-time-check
+  type: function
+  x: 1380
+  y: 320
+  config:
+    name: 'check: Nothing said in time'
+    code:
+      $file: wake/wake-nothing-said-in-time-check.py
+  wires: [[wake-nothing-said-in-time-light, wake-report]]
+- id: wake-nothing-said-in-time-light
+  type: ui-light
+  x: 1610
+  y: 320
+  config:
+    name: Nothing said in time
+    group: Tests
+    label: Wake word · Nothing said in time
+    property: ok
+  wires: []
+- id: wake-a-sentence-without-the-wake-word-in
+  type: inject
+  x: 0
+  y: 480
+  config:
+    name: A sentence without the wake word
+    once: true
+    payload: '{"say": ["Ferme les volets du salon.", "Quelle heure est-il ?"], "voice": "fr_FR-siwis-medium",
+      "pause": 1.0}'
+  wires: [[wake-a-sentence-without-the-wake-word-rec]]
+- id: wake-a-sentence-without-the-wake-word-rec
+  type: function
+  x: 230
+  y: 480
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-a-sentence-without-the-wake-word-rec.py
+  wires: [[wake-a-sentence-without-the-wake-word-n0], [wake-a-sentence-without-the-wake-word-say]]
+- id: wake-a-sentence-without-the-wake-word-say
+  type: voice-text-to-speech
+  x: 230
+  y: 550
+  config:
+    mode: bytes
+  wires: [[wake-a-sentence-without-the-wake-word-rec]]
+- id: wake-a-sentence-without-the-wake-word-done
+  type: complete
+  x: 690
+  y: 550
+  config:
+    nodes:
+    - wake-a-sentence-without-the-wake-word-n0
+  wires: [[wake-a-sentence-without-the-wake-word-check]]
+- id: wake-a-sentence-without-the-wake-word-n0
+  type: voice-wake-word
+  x: 460
+  y: 480
+  config:
+    listen: false
+    language: fr
+    wake_words: hey maison
+  wires: [[wake-a-sentence-without-the-wake-word-check], [wake-a-sentence-without-the-wake-word-check]]
+- id: wake-a-sentence-without-the-wake-word-error
+  type: catch
+  x: 920
+  y: 550
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-a-sentence-without-the-wake-word-n0
+    - wake-a-sentence-without-the-wake-word-rec
+    - wake-a-sentence-without-the-wake-word-say
+  wires: [[wake-a-sentence-without-the-wake-word-check]]
+- id: wake-a-sentence-without-the-wake-word-check
+  type: function
+  x: 1380
+  y: 480
+  config:
+    name: 'check: A sentence without the wake word'
+    code:
+      $file: wake/wake-a-sentence-without-the-wake-word-check.py
+  wires: [[wake-a-sentence-without-the-wake-word-light, wake-report]]
+- id: wake-a-sentence-without-the-wake-word-light
+  type: ui-light
+  x: 1610
+  y: 480
+  config:
+    name: A sentence without the wake word
+    group: Tests
+    label: Wake word · A sentence without the wake word
+    property: ok
+  wires: []
+- id: wake-several-wake-words-in
+  type: inject
+  x: 0
+  y: 640
+  config:
+    name: Several wake words
+    once: true
+    payload: '{"say": ["Hey maison, quelle heure est-il ?"], "voice": "fr_FR-siwis-medium", "pause": 1.0}'
+  wires: [[wake-several-wake-words-rec]]
+- id: wake-several-wake-words-rec
+  type: function
+  x: 230
+  y: 640
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-several-wake-words-rec.py
+  wires: [[wake-several-wake-words-n0], [wake-several-wake-words-say]]
+- id: wake-several-wake-words-say
+  type: voice-text-to-speech
+  x: 230
+  y: 710
+  config:
+    mode: bytes
+  wires: [[wake-several-wake-words-rec]]
+- id: wake-several-wake-words-done
+  type: complete
+  x: 690
+  y: 710
+  config:
+    nodes:
+    - wake-several-wake-words-n0
+  wires: [[wake-several-wake-words-check]]
+- id: wake-several-wake-words-n0
+  type: voice-wake-word
+  x: 460
+  y: 640
+  config:
+    listen: false
+    language: fr
+    wake_words: ok wirefly, hey maison
+  wires: [[wake-several-wake-words-check], [wake-several-wake-words-check]]
+- id: wake-several-wake-words-error
+  type: catch
+  x: 920
+  y: 710
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-several-wake-words-n0
+    - wake-several-wake-words-rec
+    - wake-several-wake-words-say
+  wires: [[wake-several-wake-words-check]]
+- id: wake-several-wake-words-check
+  type: function
+  x: 1380
+  y: 640
+  config:
+    name: 'check: Several wake words'
+    code:
+      $file: wake/wake-several-wake-words-check.py
+  wires: [[wake-several-wake-words-light, wake-report]]
+- id: wake-several-wake-words-light
+  type: ui-light
+  x: 1610
+  y: 640
+  config:
+    name: Several wake words
+    group: Tests
+    label: Wake word · Several wake words
+    property: ok
+  wires: []
+- id: wake-ok-wirefly-in-french-in
+  type: inject
+  x: 0
+  y: 800
+  config:
+    name: Ok Wirefly in French
+    once: true
+    payload: '{"say": ["Ok Wirefly, ferme les volets."], "voice": "fr_FR-siwis-medium", "pause": 1.0}'
+  wires: [[wake-ok-wirefly-in-french-rec]]
+- id: wake-ok-wirefly-in-french-rec
+  type: function
+  x: 230
+  y: 800
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-ok-wirefly-in-french-rec.py
+  wires: [[wake-ok-wirefly-in-french-n0], [wake-ok-wirefly-in-french-say]]
+- id: wake-ok-wirefly-in-french-say
+  type: voice-text-to-speech
+  x: 230
+  y: 870
+  config:
+    mode: bytes
+  wires: [[wake-ok-wirefly-in-french-rec]]
+- id: wake-ok-wirefly-in-french-done
+  type: complete
+  x: 690
+  y: 870
+  config:
+    nodes:
+    - wake-ok-wirefly-in-french-n0
+  wires: [[wake-ok-wirefly-in-french-check]]
+- id: wake-ok-wirefly-in-french-n0
+  type: voice-wake-word
+  x: 460
+  y: 800
+  config:
+    listen: false
+    language: fr
+  wires: [[wake-ok-wirefly-in-french-check], [wake-ok-wirefly-in-french-check]]
+- id: wake-ok-wirefly-in-french-error
+  type: catch
+  x: 920
+  y: 870
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-ok-wirefly-in-french-n0
+    - wake-ok-wirefly-in-french-rec
+    - wake-ok-wirefly-in-french-say
+  wires: [[wake-ok-wirefly-in-french-check]]
+- id: wake-ok-wirefly-in-french-check
+  type: function
+  x: 1380
+  y: 800
+  config:
+    name: 'check: Ok Wirefly in French'
+    code:
+      $file: wake/wake-ok-wirefly-in-french-check.py
+  wires: [[wake-ok-wirefly-in-french-light, wake-report]]
+- id: wake-ok-wirefly-in-french-light
+  type: ui-light
+  x: 1610
+  y: 800
+  config:
+    name: Ok Wirefly in French
+    group: Tests
+    label: Wake word · Ok Wirefly in French
+    property: ok
+  wires: []
+- id: wake-hey-wirefly-in-english-in
+  type: inject
+  x: 0
+  y: 960
+  config:
+    name: Hey Wirefly in English
+    once: true
+    payload: '{"say": ["Hey Wirefly, turn on the kitchen light."], "voice": "en_US-ljspeech-medium", "pause":
+      1.0}'
+  wires: [[wake-hey-wirefly-in-english-rec]]
+- id: wake-hey-wirefly-in-english-rec
+  type: function
+  x: 230
+  y: 960
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-hey-wirefly-in-english-rec.py
+  wires: [[wake-hey-wirefly-in-english-n0], [wake-hey-wirefly-in-english-say]]
+- id: wake-hey-wirefly-in-english-say
+  type: voice-text-to-speech
+  x: 230
+  y: 1030
+  config:
+    mode: bytes
+  wires: [[wake-hey-wirefly-in-english-rec]]
+- id: wake-hey-wirefly-in-english-done
+  type: complete
+  x: 690
+  y: 1030
+  config:
+    nodes:
+    - wake-hey-wirefly-in-english-n0
+  wires: [[wake-hey-wirefly-in-english-check]]
+- id: wake-hey-wirefly-in-english-n0
+  type: voice-wake-word
+  x: 460
+  y: 960
+  config:
+    listen: false
+    language: en
+    wake_words: hey wirefly
+  wires: [[wake-hey-wirefly-in-english-check], [wake-hey-wirefly-in-english-check]]
+- id: wake-hey-wirefly-in-english-error
+  type: catch
+  x: 920
+  y: 1030
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-hey-wirefly-in-english-n0
+    - wake-hey-wirefly-in-english-rec
+    - wake-hey-wirefly-in-english-say
+  wires: [[wake-hey-wirefly-in-english-check]]
+- id: wake-hey-wirefly-in-english-check
+  type: function
+  x: 1380
+  y: 960
+  config:
+    name: 'check: Hey Wirefly in English'
+    code:
+      $file: wake/wake-hey-wirefly-in-english-check.py
+  wires: [[wake-hey-wirefly-in-english-light, wake-report]]
+- id: wake-hey-wirefly-in-english-light
+  type: ui-light
+  x: 1610
+  y: 960
+  config:
+    name: Hey Wirefly in English
+    group: Tests
+    label: Wake word · Hey Wirefly in English
+    property: ok
+  wires: []
+- id: wake-without-a-command-in
+  type: inject
+  x: 0
+  y: 1120
+  config:
+    name: Without a command
+    once: true
+    payload: '{"say": ["Hey maison, allume la lumière."], "voice": "fr_FR-siwis-medium", "pause": 1.0}'
+  wires: [[wake-without-a-command-rec]]
+- id: wake-without-a-command-rec
+  type: function
+  x: 230
+  y: 1120
+  config:
+    name: record
+    outputs: 2
+    code:
+      $file: wake/wake-without-a-command-rec.py
+  wires: [[wake-without-a-command-n0], [wake-without-a-command-say]]
+- id: wake-without-a-command-say
+  type: voice-text-to-speech
+  x: 230
+  y: 1190
+  config:
+    mode: bytes
+  wires: [[wake-without-a-command-rec]]
+- id: wake-without-a-command-done
+  type: complete
+  x: 690
+  y: 1190
+  config:
+    nodes:
+    - wake-without-a-command-n0
+  wires: [[wake-without-a-command-check]]
+- id: wake-without-a-command-n0
+  type: voice-wake-word
+  x: 460
+  y: 1120
+  config:
+    listen: false
+    language: fr
+    wake_words: hey maison
+    command: false
+  wires: [[wake-without-a-command-check], [wake-without-a-command-check]]
+- id: wake-without-a-command-error
+  type: catch
+  x: 920
+  y: 1190
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-without-a-command-n0
+    - wake-without-a-command-rec
+    - wake-without-a-command-say
+  wires: [[wake-without-a-command-check]]
+- id: wake-without-a-command-check
+  type: function
+  x: 1380
+  y: 1120
+  config:
+    name: 'check: Without a command'
+    code:
+      $file: wake/wake-without-a-command-check.py
+  wires: [[wake-without-a-command-light, wake-report]]
+- id: wake-without-a-command-light
+  type: ui-light
+  x: 1610
+  y: 1120
+  config:
+    name: Without a command
+    group: Tests
+    label: Wake word · Without a command
+    property: ok
+  wires: []
+- id: wake-text-is-an-error-in
+  type: inject
+  x: 0
+  y: 1280
+  config:
+    name: Text is an error
+    once: true
+    payload: '"bonjour"'
+  wires: [[wake-text-is-an-error-n0]]
+- id: wake-text-is-an-error-n0
+  type: voice-wake-word
+  x: 460
+  y: 1280
+  config:
+    listen: false
+    language: fr
+  wires: [[wake-text-is-an-error-check], [wake-text-is-an-error-check]]
+- id: wake-text-is-an-error-error
+  type: catch
+  x: 920
+  y: 1350
+  config:
+    scope: selected nodes
+    nodes:
+    - wake-text-is-an-error-n0
+  wires: [[wake-text-is-an-error-check]]
+- id: wake-text-is-an-error-check
+  type: function
+  x: 1380
+  y: 1280
+  config:
+    name: 'check: Text is an error'
+    code:
+      $file: wake/wake-text-is-an-error-check.py
+  wires: [[wake-text-is-an-error-light, wake-report]]
+- id: wake-text-is-an-error-light
+  type: ui-light
+  x: 1610
+  y: 1280
+  config:
+    name: Text is an error
+    group: Tests
+    label: Wake word · Text is an error
+    property: ok
+  wires: []

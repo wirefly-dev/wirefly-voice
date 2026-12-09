@@ -5,7 +5,7 @@ expected (status "as expected" when it matches) and a Light on the Tests page; t
 Open them yourself: install the pack in a project, copy examples/tests into it, open the Tests page.
 
 Needs a microphone and a speaker (the test says "Bonjour tout le monde" aloud), espeak-ng on Linux, and
-Whisper tiny (75 MB, downloaded the first time). Skipped with WIREFLY_NO_AUDIO=1 or when they are missing.
+Whisper tiny and base (75 and 145 MB, downloaded the first time). Skipped with WIREFLY_NO_AUDIO=1 or when they are missing.
 """
 
 from __future__ import annotations

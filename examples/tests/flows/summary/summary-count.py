@@ -1,4 +1,4 @@
-TOTAL = 26
+TOTAL = 35
 
 
 def on_message(msg, send):

@@ -143,6 +143,51 @@ layouts:
     y: 7
     w: 3
     h: 1
+  - id: wake-wake-word-and-command-in-one-breath-light
+    x: 0
+    y: 8
+    w: 3
+    h: 1
+  - id: wake-the-command-after-a-pause-light
+    x: 3
+    y: 8
+    w: 3
+    h: 1
+  - id: wake-nothing-said-in-time-light
+    x: 6
+    y: 8
+    w: 3
+    h: 1
+  - id: wake-a-sentence-without-the-wake-word-light
+    x: 9
+    y: 8
+    w: 3
+    h: 1
+  - id: wake-several-wake-words-light
+    x: 0
+    y: 9
+    w: 3
+    h: 1
+  - id: wake-ok-wirefly-in-french-light
+    x: 3
+    y: 9
+    w: 3
+    h: 1
+  - id: wake-hey-wirefly-in-english-light
+    x: 6
+    y: 9
+    w: 3
+    h: 1
+  - id: wake-without-a-command-light
+    x: 9
+    y: 9
+    w: 3
+    h: 1
+  - id: wake-text-is-an-error-light
+    x: 0
+    y: 10
+    w: 3
+    h: 1
   Try it:
   - id: try-record
     x: 0
@@ -183,4 +228,19 @@ layouts:
     x: 9
     y: 2
     w: 3
+    h: 1
+  - id: try-wake-switch
+    x: 0
+    y: 3
+    w: 3
+    h: 1
+  - id: try-wake-text
+    x: 3
+    y: 3
+    w: 9
+    h: 1
+  - id: try-wake-command
+    x: 0
+    y: 4
+    w: 12
     h: 1

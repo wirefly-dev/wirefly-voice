@@ -218,3 +218,76 @@ nodes:
     language: fr
     provider: system
   wires: [[]]
+- id: try-wake-about
+  type: comment
+  x: 0
+  y: 770
+  config:
+    name: Wake word
+    text: 'Turn on Listen on the Try it page, then say « Ok Wirefly » or « Hey maison », and a command:
+      in the same breath (« Ok Wirefly, allume la lumière ») or after a pause. The page shows what was
+      heard; the command is said back.'
+  wires: []
+- id: try-wake-switch
+  type: ui-switch
+  x: 0
+  y: 840
+  config:
+    group: Try it
+    label: Listen for the wake word
+    'on': '"start"'
+    'off': '"stop"'
+  wires: [[try-wake]]
+- id: try-wake
+  type: voice-wake-word
+  x: 230
+  y: 840
+  config:
+    wake_words: ok wirefly, hey maison
+    language: fr
+    listen: false
+  wires: [[try-wake-heard], [try-wake-command, try-wake-reply]]
+- id: try-wake-heard
+  type: function
+  x: 460
+  y: 840
+  config:
+    name: heard
+    code:
+      $file: try/try-wake-heard.py
+  wires: [[try-wake-text]]
+- id: try-wake-text
+  type: ui-text
+  x: 690
+  y: 840
+  config:
+    name: Wake word
+    group: Try it
+    label: Wake word
+  wires: []
+- id: try-wake-command
+  type: ui-text
+  x: 690
+  y: 910
+  config:
+    name: Command
+    group: Try it
+    label: Command
+  wires: []
+- id: try-wake-reply
+  type: function
+  x: 460
+  y: 980
+  config:
+    name: reply
+    code:
+      $file: try/try-wake-reply.py
+  wires: [[try-wake-say]]
+- id: try-wake-say
+  type: voice-text-to-speech
+  x: 690
+  y: 980
+  config:
+    mode: play
+    language: fr
+  wires: [[]]

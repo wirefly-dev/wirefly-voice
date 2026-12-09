@@ -15,9 +15,9 @@ from pydantic import ValidationError
 import voice_nodes
 from wirefly.testing import NodeHarness
 from wirefly_voice import audio
-from voice_nodes import NODES, Microphone, SpeechToText, TextToSpeech, VoiceActivity
+from voice_nodes import NODES, Microphone, SpeechToText, TextToSpeech, VoiceActivity, WakeWord
 
-CLASSES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity]
+CLASSES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity, WakeWord]
 RATE = 16000
 
 
@@ -323,6 +323,28 @@ async def test_speech_to_text_loads_the_local_model_once(monkeypatch: pytest.Mon
     assert h.sent[0][1] | {"payload": None} == {"payload": None, "text": "Bonjour toi", "language": "fr", "mime": "text/plain"}
     await h.stop()
 
+
+
+def test_nodes_share_a_whisper_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One copy per model in the process, freed when the last node using it stops or changes model."""
+    loaded: list[str] = []
+
+    class Model:
+        def __init__(self, name: str, device: str, compute_type: str) -> None:
+            loaded.append(f"{name}@{device}")
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=Model))
+    models = audio.WhisperModels()
+    a, b = object(), object()
+    first = models.get(a, "base", "cpu")
+    assert models.get(b, "base", "cpu") is first and models.get(a, "base", "cpu") is first
+    assert loaded == ["base@cpu"]
+    models.release(a)
+    assert models.get(b, "base", "cpu") is first  # b still uses it
+    models.get(b, "small", "cpu")  # b changes model: base has no user left
+    models.release(b)
+    assert models.get(a, "base", "cpu") is not first
+    assert loaded == ["base@cpu", "small@cpu", "base@cpu"]
 
 async def test_speech_to_text_remote(monkeypatch: pytest.MonkeyPatch) -> None:
     seen = mock_http(monkeypatch, lambda r: httpx.Response(200, json={"text": " Salut "}))

@@ -14,7 +14,7 @@ from wirefly.registry import default_registry
 from wirefly.server import create_app
 
 REPO = Path(__file__).resolve().parent.parent
-TYPES = {"voice-microphone", "voice-speech-to-text", "voice-text-to-speech", "voice-activity"}
+TYPES = {"voice-microphone", "voice-speech-to-text", "voice-text-to-speech", "voice-activity", "voice-wake-word"}
 
 pytestmark = [
     pytest.mark.network,

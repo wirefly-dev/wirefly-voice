@@ -2,8 +2,8 @@
 [pack]
 name = "voice"
 title = "Voice"
-version = "0.3.0"
-description = "Microphone, speech to text, natural text to speech (Piper), voice activity"
+version = "0.4.0"
+description = "Microphone, speech to text, natural text to speech (Piper), voice activity, wake word"
 license = "GPL-3.0-or-later"
 authors = ["X99"]
 homepage = "https://github.com/wirefly-dev/wirefly-voice"
@@ -37,7 +37,7 @@ when = "the first time a Text to speech node speaks with that voice"
 [[downloads]]
 what = "Whisper model"
 size = "75 MB (tiny) to 3 GB (large)"
-when = "the first time a Speech to text node runs locally"
+when = "the first time a Speech to text node runs locally, or a Wake word node starts (base, 145 MB)"
 
 [examples]
 flows = ["examples/voice.yaml"]

@@ -2,7 +2,7 @@
 [project]
 name = "wirefly-voice"
 version = "0.1.0"
-description = "Voice nodes for Wirefly: microphone, speech to text, text to speech, voice activity"
+description = "Voice nodes for Wirefly: microphone, speech to text, text to speech, voice activity, wake word"
 requires-python = ">=3.13"
 dependencies = []
 

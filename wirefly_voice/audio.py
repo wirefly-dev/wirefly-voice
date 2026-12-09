@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +72,43 @@ def pcm_from_wav(data: bytes) -> tuple[Any, int]:
 
 
 WHISPER_RATE = 16000
+
+
+class WhisperModels:
+    """The Whisper models loaded in this process: nodes that use the same one share it (a model is 75 MB to 3 GB).
+
+    A model is loaded by the first node that asks for it and freed when the last one releases it (on stop).
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._models: dict[str, Any] = {}
+        self._users: dict[str, set[int]] = {}
+
+    def get(self, owner: object, name: str, device: str) -> Any:
+        """The model `name` on `device`, for `owner` (a node): in a worker thread, it may download and load it."""
+        key = f"{name}@{device}"
+        with self._lock:
+            self._release(id(owner), keep=key)
+            if key not in self._models:
+                whisper = voice_import("faster_whisper")
+                self._models[key] = whisper.WhisperModel(name, device=device, compute_type="int8")
+            self._users.setdefault(key, set()).add(id(owner))
+            return self._models[key]
+
+    def release(self, owner: object) -> None:
+        with self._lock:
+            self._release(id(owner))
+
+    def _release(self, owner: int, keep: str = "") -> None:
+        for key, users in list(self._users.items()):
+            if key != keep and owner in users:
+                users.discard(owner)
+                if not users:
+                    del self._users[key], self._models[key]
+
+
+whisper_models = WhisperModels()
 
 
 def whisper_audio(data: bytes) -> Any:
@@ -178,6 +215,26 @@ def record_pcm(frames: int, rate: int, device: str | int | None, stop: threading
     finally:
         _close(stream, drain=False)
     return np.concatenate(chunks) if chunks else np.zeros(0, np.int16)
+
+
+def listen_pcm(rate: int, device: str | int | None, stop: threading.Event, frames: int) -> Iterator[Any]:
+    """The microphone, without end (until `stop` is set): int16 chunks of `frames` samples, on a stream of its own."""
+    np = voice_import("numpy")
+    sd = voice_import("sounddevice")
+    stream = _open(lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device), "microphone")
+    try:
+        held = np.zeros(0, np.int16)
+        while True:
+            ready = _ready(stream, "read_available", stop, "microphone")
+            if not ready:
+                return
+            data, _overflowed = stream.read(min(ready, frames))
+            held = np.concatenate([held, np.asarray(data).reshape(-1)])
+            while len(held) >= frames:
+                yield held[:frames].copy()
+                held = held[frames:]
+    finally:
+        _close(stream, drain=False)
 
 
 def play_wav(data: bytes, stop: threading.Event) -> None:

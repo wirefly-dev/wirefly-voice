@@ -46,7 +46,7 @@ nodes:
     output: msg.voice
   wires: []
 
-# ---- 2. Wirefly speaks (local system voice; espeak-ng on Linux)
+# ---- 2. Wirefly speaks (Piper, its French voice is downloaded the first time)
 - id: vo-say
   type: inject
   x: 0
@@ -62,4 +62,45 @@ nodes:
   config:
     mode: play
     language: fr
+  wires: []
+
+# ---- 3. "Ok Wirefly, …": start listening, say the wake word and a command, read the command
+- id: vo-listen
+  type: inject
+  x: 0
+  y: 280
+  config:
+    name: start listening
+    payload: start
+  wires: [[vo-wake]]
+- id: vo-stop
+  type: inject
+  x: 0
+  y: 340
+  config:
+    name: stop listening
+    payload: stop
+  wires: [[vo-wake]]
+- id: vo-wake
+  type: voice-wake-word
+  x: 200
+  y: 280
+  config:
+    wake_words: ok wirefly
+    language: fr
+    listen: false
+  wires: [[vo-heard], [vo-command]]
+- id: vo-heard
+  type: debug
+  x: 400
+  y: 260
+  config:
+    name: Wake word heard
+  wires: []
+- id: vo-command
+  type: debug
+  x: 400
+  y: 320
+  config:
+    name: Command
   wires: []
