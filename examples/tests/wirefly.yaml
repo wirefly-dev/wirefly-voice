@@ -1,0 +1,8 @@
+name: voice-tests
+flows:
+- summary
+- tts
+- vad
+- stt
+- mic
+- try

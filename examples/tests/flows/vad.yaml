@@ -1,0 +1,480 @@
+id: vad
+label: Voice activity
+nodes:
+- id: vad-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Voice activity
+    text: 'Spoken parts of a recording: speech from the system voice, tones and silences made by a Function.'
+  wires: []
+- id: vad-report
+  type: link-out
+  x: 1610
+  y: -90
+  config:
+    name: to the summary
+    channel: voice-tests-results
+  wires: []
+- id: vad-speech-is-found-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: Speech is found
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[vad-speech-is-found-n0]]
+- id: vad-speech-is-found-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 0
+  config:
+    mode: bytes
+    language: fr
+  wires: [[vad-speech-is-found-n1]]
+- id: vad-speech-is-found-n1
+  type: voice-activity
+  x: 460
+  y: 0
+  config: {}
+  wires: [[vad-speech-is-found-n2-0], [vad-speech-is-found-n2-1]]
+- id: vad-speech-is-found-n2-0
+  type: function
+  x: 690
+  y: 0
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-speech-is-found-n2-0.py
+  wires: [[vad-speech-is-found-check]]
+- id: vad-speech-is-found-n2-1
+  type: function
+  x: 690
+  y: 70
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-speech-is-found-n2-1.py
+  wires: [[vad-speech-is-found-check]]
+- id: vad-speech-is-found-check
+  type: function
+  x: 1380
+  y: 0
+  config:
+    name: 'check: Speech is found'
+    code:
+      $file: vad/vad-speech-is-found-check.py
+  wires: [[vad-speech-is-found-light, vad-report]]
+- id: vad-speech-is-found-light
+  type: ui-light
+  x: 1610
+  y: 0
+  config:
+    name: Speech is found
+    group: Tests
+    label: Voice activity · Speech is found
+    property: ok
+  wires: []
+- id: vad-silence-goes-to-output-2-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: Silence goes to output 2
+    once: true
+    payload: '""'
+  wires: [[vad-silence-goes-to-output-2-n0]]
+- id: vad-silence-goes-to-output-2-n0
+  type: function
+  x: 230
+  y: 160
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-silence-goes-to-output-2-n0.py
+  wires: [[vad-silence-goes-to-output-2-n1]]
+- id: vad-silence-goes-to-output-2-n1
+  type: voice-activity
+  x: 460
+  y: 160
+  config: {}
+  wires: [[vad-silence-goes-to-output-2-n2-0], [vad-silence-goes-to-output-2-n2-1]]
+- id: vad-silence-goes-to-output-2-n2-0
+  type: function
+  x: 690
+  y: 160
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-silence-goes-to-output-2-n2-0.py
+  wires: [[vad-silence-goes-to-output-2-check]]
+- id: vad-silence-goes-to-output-2-n2-1
+  type: function
+  x: 690
+  y: 230
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-silence-goes-to-output-2-n2-1.py
+  wires: [[vad-silence-goes-to-output-2-check]]
+- id: vad-silence-goes-to-output-2-check
+  type: function
+  x: 1380
+  y: 160
+  config:
+    name: 'check: Silence goes to output 2'
+    code:
+      $file: vad/vad-silence-goes-to-output-2-check.py
+  wires: [[vad-silence-goes-to-output-2-light, vad-report]]
+- id: vad-silence-goes-to-output-2-light
+  type: ui-light
+  x: 1610
+  y: 160
+  config:
+    name: Silence goes to output 2
+    group: Tests
+    label: Voice activity · Silence goes to output 2
+    property: ok
+  wires: []
+- id: vad-a-click-is-ignored-in
+  type: inject
+  x: 0
+  y: 320
+  config:
+    name: A click is ignored
+    once: true
+    payload: '""'
+  wires: [[vad-a-click-is-ignored-n0]]
+- id: vad-a-click-is-ignored-n0
+  type: function
+  x: 230
+  y: 320
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-a-click-is-ignored-n0.py
+  wires: [[vad-a-click-is-ignored-n1]]
+- id: vad-a-click-is-ignored-n1
+  type: voice-activity
+  x: 460
+  y: 320
+  config: {}
+  wires: [[vad-a-click-is-ignored-n2-0], [vad-a-click-is-ignored-n2-1]]
+- id: vad-a-click-is-ignored-n2-0
+  type: function
+  x: 690
+  y: 320
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-a-click-is-ignored-n2-0.py
+  wires: [[vad-a-click-is-ignored-check]]
+- id: vad-a-click-is-ignored-n2-1
+  type: function
+  x: 690
+  y: 390
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-a-click-is-ignored-n2-1.py
+  wires: [[vad-a-click-is-ignored-check]]
+- id: vad-a-click-is-ignored-check
+  type: function
+  x: 1380
+  y: 320
+  config:
+    name: 'check: A click is ignored'
+    code:
+      $file: vad/vad-a-click-is-ignored-check.py
+  wires: [[vad-a-click-is-ignored-light, vad-report]]
+- id: vad-a-click-is-ignored-light
+  type: ui-light
+  x: 1610
+  y: 320
+  config:
+    name: A click is ignored
+    group: Tests
+    label: Voice activity · A click is ignored
+    property: ok
+  wires: []
+- id: vad-a-short-pause-keeps-one-segment-in
+  type: inject
+  x: 0
+  y: 480
+  config:
+    name: A short pause keeps one segment
+    once: true
+    payload: '""'
+  wires: [[vad-a-short-pause-keeps-one-segment-n0]]
+- id: vad-a-short-pause-keeps-one-segment-n0
+  type: function
+  x: 230
+  y: 480
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-a-short-pause-keeps-one-segment-n0.py
+  wires: [[vad-a-short-pause-keeps-one-segment-n1]]
+- id: vad-a-short-pause-keeps-one-segment-n1
+  type: voice-activity
+  x: 460
+  y: 480
+  config: {}
+  wires: [[vad-a-short-pause-keeps-one-segment-n2-0], [vad-a-short-pause-keeps-one-segment-n2-1]]
+- id: vad-a-short-pause-keeps-one-segment-n2-0
+  type: function
+  x: 690
+  y: 480
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-a-short-pause-keeps-one-segment-n2-0.py
+  wires: [[vad-a-short-pause-keeps-one-segment-check]]
+- id: vad-a-short-pause-keeps-one-segment-n2-1
+  type: function
+  x: 690
+  y: 550
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-a-short-pause-keeps-one-segment-n2-1.py
+  wires: [[vad-a-short-pause-keeps-one-segment-check]]
+- id: vad-a-short-pause-keeps-one-segment-check
+  type: function
+  x: 1380
+  y: 480
+  config:
+    name: 'check: A short pause keeps one segment'
+    code:
+      $file: vad/vad-a-short-pause-keeps-one-segment-check.py
+  wires: [[vad-a-short-pause-keeps-one-segment-light, vad-report]]
+- id: vad-a-short-pause-keeps-one-segment-light
+  type: ui-light
+  x: 1610
+  y: 480
+  config:
+    name: A short pause keeps one segment
+    group: Tests
+    label: Voice activity · A short pause keeps one segment
+    property: ok
+  wires: []
+- id: vad-a-long-pause-splits-in
+  type: inject
+  x: 0
+  y: 640
+  config:
+    name: A long pause splits
+    once: true
+    payload: '""'
+  wires: [[vad-a-long-pause-splits-n0]]
+- id: vad-a-long-pause-splits-n0
+  type: function
+  x: 230
+  y: 640
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-a-long-pause-splits-n0.py
+  wires: [[vad-a-long-pause-splits-n1]]
+- id: vad-a-long-pause-splits-n1
+  type: voice-activity
+  x: 460
+  y: 640
+  config: {}
+  wires: [[vad-a-long-pause-splits-n2-0], [vad-a-long-pause-splits-n2-1]]
+- id: vad-a-long-pause-splits-n2-0
+  type: function
+  x: 690
+  y: 640
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-a-long-pause-splits-n2-0.py
+  wires: [[vad-a-long-pause-splits-check]]
+- id: vad-a-long-pause-splits-n2-1
+  type: function
+  x: 690
+  y: 710
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-a-long-pause-splits-n2-1.py
+  wires: [[vad-a-long-pause-splits-check]]
+- id: vad-a-long-pause-splits-check
+  type: function
+  x: 1380
+  y: 640
+  config:
+    name: 'check: A long pause splits'
+    code:
+      $file: vad/vad-a-long-pause-splits-check.py
+  wires: [[vad-a-long-pause-splits-light, vad-report]]
+- id: vad-a-long-pause-splits-light
+  type: ui-light
+  x: 1610
+  y: 640
+  config:
+    name: A long pause splits
+    group: Tests
+    label: Voice activity · A long pause splits
+    property: ok
+  wires: []
+- id: vad-without-the-audio-segment-in
+  type: inject
+  x: 0
+  y: 800
+  config:
+    name: Without the audio segment
+    once: true
+    payload: '""'
+  wires: [[vad-without-the-audio-segment-n0]]
+- id: vad-without-the-audio-segment-n0
+  type: function
+  x: 230
+  y: 800
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-without-the-audio-segment-n0.py
+  wires: [[vad-without-the-audio-segment-n1]]
+- id: vad-without-the-audio-segment-n1
+  type: voice-activity
+  x: 460
+  y: 800
+  config:
+    emit_segment: false
+  wires: [[vad-without-the-audio-segment-n2-0], [vad-without-the-audio-segment-n2-1]]
+- id: vad-without-the-audio-segment-n2-0
+  type: function
+  x: 690
+  y: 800
+  config:
+    name: output 1
+    code:
+      $file: vad/vad-without-the-audio-segment-n2-0.py
+  wires: [[vad-without-the-audio-segment-check]]
+- id: vad-without-the-audio-segment-n2-1
+  type: function
+  x: 690
+  y: 870
+  config:
+    name: output 2
+    code:
+      $file: vad/vad-without-the-audio-segment-n2-1.py
+  wires: [[vad-without-the-audio-segment-check]]
+- id: vad-without-the-audio-segment-check
+  type: function
+  x: 1380
+  y: 800
+  config:
+    name: 'check: Without the audio segment'
+    code:
+      $file: vad/vad-without-the-audio-segment-check.py
+  wires: [[vad-without-the-audio-segment-light, vad-report]]
+- id: vad-without-the-audio-segment-light
+  type: ui-light
+  x: 1610
+  y: 800
+  config:
+    name: Without the audio segment
+    group: Tests
+    label: Voice activity · Without the audio segment
+    property: ok
+  wires: []
+- id: vad-stereo-is-an-error-in
+  type: inject
+  x: 0
+  y: 960
+  config:
+    name: Stereo is an error
+    once: true
+    payload: '""'
+  wires: [[vad-stereo-is-an-error-n0]]
+- id: vad-stereo-is-an-error-n0
+  type: function
+  x: 230
+  y: 960
+  config:
+    name: make the audio
+    code:
+      $file: vad/vad-stereo-is-an-error-n0.py
+  wires: [[vad-stereo-is-an-error-n1]]
+- id: vad-stereo-is-an-error-n1
+  type: voice-activity
+  x: 460
+  y: 960
+  config: {}
+  wires: [[], []]
+- id: vad-stereo-is-an-error-n2
+  type: catch
+  x: 690
+  y: 1030
+  config:
+    scope: selected nodes
+    nodes:
+    - vad-stereo-is-an-error-n1
+  wires: [[vad-stereo-is-an-error-check]]
+- id: vad-stereo-is-an-error-check
+  type: function
+  x: 1380
+  y: 960
+  config:
+    name: 'check: Stereo is an error'
+    code:
+      $file: vad/vad-stereo-is-an-error-check.py
+  wires: [[vad-stereo-is-an-error-light, vad-report]]
+- id: vad-stereo-is-an-error-light
+  type: ui-light
+  x: 1610
+  y: 960
+  config:
+    name: Stereo is an error
+    group: Tests
+    label: Voice activity · Stereo is an error
+    property: ok
+  wires: []
+- id: vad-text-is-an-error-in
+  type: inject
+  x: 0
+  y: 1120
+  config:
+    name: Text is an error
+    once: true
+    payload: '"hello"'
+  wires: [[vad-text-is-an-error-n0]]
+- id: vad-text-is-an-error-n0
+  type: voice-activity
+  x: 230
+  y: 1120
+  config: {}
+  wires: [[], []]
+- id: vad-text-is-an-error-n1
+  type: catch
+  x: 460
+  y: 1190
+  config:
+    scope: selected nodes
+    nodes:
+    - vad-text-is-an-error-n0
+  wires: [[vad-text-is-an-error-check]]
+- id: vad-text-is-an-error-check
+  type: function
+  x: 1380
+  y: 1120
+  config:
+    name: 'check: Text is an error'
+    code:
+      $file: vad/vad-text-is-an-error-check.py
+  wires: [[vad-text-is-an-error-light, vad-report]]
+- id: vad-text-is-an-error-light
+  type: ui-light
+  x: 1610
+  y: 1120
+  config:
+    name: Text is an error
+    group: Tests
+    label: Voice activity · Text is an error
+    property: ok
+  wires: []

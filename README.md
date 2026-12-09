@@ -47,6 +47,24 @@ cp examples/voice.yaml <project>/flows/
 
 ## Troubleshooting
 
+## Test flows
+
+`examples/tests` is a Wirefly project that checks the nodes for real, with your microphone, speaker, the
+system voice and Whisper tiny (75 MB, downloaded the first time). Each check is a small flow: an inject, the
+nodes under test, a Function comparing the result with what is expected, and a light on the **Tests** page;
+**All tests** turns green when the 22 checks pass. The speaker says "Bonjour tout le monde" once; the
+microphone checks fail on a muted microphone (it records only zeros).
+
+The **Try it** page is for a person: **Record 5 s** and speak (French) to read what you said, **Say** to hear
+the voice, **Repeat after me** to hear what you said in the system voice (Whisper small, 500 MB).
+
+After installing the pack, copy the project's files into yours (they replace its flows: use an empty project)
+and restart Wirefly:
+
+```bash
+cp -r examples/tests/{flows,dashboard.yaml,wirefly.yaml} <project>/
+```
+
 - **`sounddevice cannot load … (install PortAudio)`**: install PortAudio (see above).
 - **The nodes are missing from the palette after an install**: the Python packages are still installing,
   or their install failed: **Manage palette** › **Packs** says why, with **Retry**.
@@ -59,7 +77,8 @@ cp examples/voice.yaml <project>/flows/
 
 ```bash
 uv sync                 # Wirefly (../wirefly/backend, editable), faster-whisper, numpy, sounddevice, pytest
-uv run pytest           # WIREFLY_OFFLINE=1 skips the install-as-a-pack test (it needs PyPI)
+uv run pytest           # WIREFLY_OFFLINE=1 skips the install-as-a-pack test (it needs PyPI),
+                        # WIREFLY_NO_AUDIO=1 the test flows (they need a microphone, a speaker, espeak-ng)
 ```
 
 The pack is what Wirefly reads from the repository: `requirements.txt`, the package `wirefly_voice/`

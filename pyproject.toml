@@ -27,4 +27,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["network: needs PyPI (skipped with WIREFLY_OFFLINE=1)"]
+markers = [
+    "network: needs PyPI (skipped with WIREFLY_OFFLINE=1)",
+    "audio: needs a microphone, a speaker and espeak-ng (skipped with WIREFLY_NO_AUDIO=1)",
+]

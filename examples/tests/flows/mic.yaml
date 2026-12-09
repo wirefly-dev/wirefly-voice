@@ -1,0 +1,197 @@
+id: mic
+label: Microphone
+nodes:
+- id: mic-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Microphone
+    text: The default microphone and speaker, one check after the other. Fails on a muted microphone (it
+      records only zeros).
+  wires: []
+- id: mic-report
+  type: link-out
+  x: 1610
+  y: -90
+  config:
+    name: to the summary
+    channel: voice-tests-results
+  wires: []
+- id: mic-1-s-at-16-khz-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: 1 s at 16 kHz
+    once: true
+    payload: '""'
+  wires: [[mic-1-s-at-16-khz-n0]]
+- id: mic-1-s-at-16-khz-n0
+  type: voice-microphone
+  x: 230
+  y: 0
+  config:
+    duration: 1
+  wires: [[mic-1-s-at-16-khz-check]]
+- id: mic-1-s-at-16-khz-check
+  type: function
+  x: 1380
+  y: 0
+  config:
+    name: 'check: 1 s at 16 kHz'
+    code:
+      $file: mic/mic-1-s-at-16-khz-check.py
+  wires: [[mic-1-s-at-16-khz-light, mic-report, mic-0-5-s-at-48-khz-in]]
+- id: mic-1-s-at-16-khz-light
+  type: ui-light
+  x: 1610
+  y: 0
+  config:
+    name: 1 s at 16 kHz
+    group: Tests
+    label: Microphone · 1 s at 16 kHz
+    property: ok
+  wires: []
+- id: mic-0-5-s-at-48-khz-in
+  type: function
+  x: 0
+  y: 160
+  config:
+    name: 'start: 0.5 s at 48 kHz'
+    code:
+      $file: mic/mic-0-5-s-at-48-khz-in.py
+  wires: [[mic-0-5-s-at-48-khz-n0]]
+- id: mic-0-5-s-at-48-khz-n0
+  type: voice-microphone
+  x: 230
+  y: 160
+  config:
+    duration: 0.5
+    sample_rate: 48000
+  wires: [[mic-0-5-s-at-48-khz-check]]
+- id: mic-0-5-s-at-48-khz-check
+  type: function
+  x: 1380
+  y: 160
+  config:
+    name: 'check: 0.5 s at 48 kHz'
+    code:
+      $file: mic/mic-0-5-s-at-48-khz-check.py
+  wires: [[mic-0-5-s-at-48-khz-light, mic-report, mic-two-microphones-at-once-in]]
+- id: mic-0-5-s-at-48-khz-light
+  type: ui-light
+  x: 1610
+  y: 160
+  config:
+    name: 0.5 s at 48 kHz
+    group: Tests
+    label: Microphone · 0.5 s at 48 kHz
+    property: ok
+  wires: []
+- id: mic-two-microphones-at-once-in
+  type: function
+  x: 0
+  y: 320
+  config:
+    name: 'start: Two microphones at once'
+    code:
+      $file: mic/mic-two-microphones-at-once-in.py
+  wires: [[mic-two-microphones-at-once-n0, mic-two-microphones-at-once-second]]
+- id: mic-two-microphones-at-once-n0
+  type: voice-microphone
+  x: 230
+  y: 320
+  config:
+    duration: 1
+    name: first
+  wires: [[mic-two-microphones-at-once-check]]
+- id: mic-two-microphones-at-once-check
+  type: function
+  x: 1380
+  y: 320
+  config:
+    name: 'check: Two microphones at once'
+    code:
+      $file: mic/mic-two-microphones-at-once-check.py
+  wires: [[mic-two-microphones-at-once-light, mic-report, mic-speak-while-recording-in]]
+- id: mic-two-microphones-at-once-light
+  type: ui-light
+  x: 1610
+  y: 320
+  config:
+    name: Two microphones at once
+    group: Tests
+    label: Microphone · Two microphones at once
+    property: ok
+  wires: []
+- id: mic-two-microphones-at-once-second
+  type: voice-microphone
+  x: 230
+  y: 390
+  config:
+    duration: 1
+    name: second
+  wires: [[mic-two-microphones-at-once-check]]
+- id: mic-speak-while-recording-in
+  type: function
+  x: 0
+  y: 480
+  config:
+    name: 'start: Speak while recording'
+    code:
+      $file: mic/mic-speak-while-recording-in.py
+  wires: [[mic-speak-while-recording-n0, mic-speak-while-recording-say]]
+- id: mic-speak-while-recording-n0
+  type: voice-microphone
+  x: 230
+  y: 480
+  config:
+    duration: 2
+  wires: [[mic-speak-while-recording-check]]
+- id: mic-speak-while-recording-check
+  type: function
+  x: 1380
+  y: 480
+  config:
+    name: 'check: Speak while recording'
+    code:
+      $file: mic/mic-speak-while-recording-check.py
+  wires: [[mic-speak-while-recording-light, mic-report]]
+- id: mic-speak-while-recording-light
+  type: ui-light
+  x: 1610
+  y: 480
+  config:
+    name: Speak while recording
+    group: Tests
+    label: Microphone · Speak while recording
+    property: ok
+  wires: []
+- id: mic-speak-while-recording-say
+  type: voice-text-to-speech
+  x: 230
+  y: 550
+  config:
+    mode: play
+    language: fr
+  wires: [[mic-played-check]]
+- id: mic-played-check
+  type: function
+  x: 1380
+  y: 550
+  config:
+    name: 'check: Play sends the message on'
+    code:
+      $file: mic/mic-played-check.py
+  wires: [[mic-played-light, mic-report]]
+- id: mic-played-light
+  type: ui-light
+  x: 1610
+  y: 550
+  config:
+    name: Play sends the message on
+    group: Tests
+    label: Microphone · Play sends the message on
+    property: ok
+  wires: []

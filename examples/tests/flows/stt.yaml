@@ -1,0 +1,256 @@
+id: stt
+label: Speech to text
+nodes:
+- id: stt-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Speech to text
+    text: Whisper tiny on this computer (75 MB, downloaded the first time) transcribes the system voice.
+  wires: []
+- id: stt-report
+  type: link-out
+  x: 1610
+  y: -90
+  config:
+    name: to the summary
+    channel: voice-tests-results
+  wires: []
+- id: stt-french-both-ways-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: French, both ways
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[stt-french-both-ways-n0]]
+- id: stt-french-both-ways-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 0
+  config:
+    mode: bytes
+    language: fr
+  wires: [[stt-french-both-ways-n1]]
+- id: stt-french-both-ways-n1
+  type: voice-speech-to-text
+  x: 460
+  y: 0
+  config:
+    model: tiny
+    language: fr
+  wires: [[stt-french-both-ways-check]]
+- id: stt-french-both-ways-check
+  type: function
+  x: 1380
+  y: 0
+  config:
+    name: 'check: French, both ways'
+    code:
+      $file: stt/stt-french-both-ways-check.py
+  wires: [[stt-french-both-ways-light, stt-report]]
+- id: stt-french-both-ways-light
+  type: ui-light
+  x: 1610
+  y: 0
+  config:
+    name: French, both ways
+    group: Tests
+    label: Speech to text · French, both ways
+    property: ok
+  wires: []
+- id: stt-english-language-detected-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: English, language detected
+    once: true
+    payload: '"Hello world, this is a test"'
+  wires: [[stt-english-language-detected-n0]]
+- id: stt-english-language-detected-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 160
+  config:
+    mode: bytes
+    voice: en
+  wires: [[stt-english-language-detected-n1]]
+- id: stt-english-language-detected-n1
+  type: voice-speech-to-text
+  x: 460
+  y: 160
+  config:
+    model: tiny
+  wires: [[stt-english-language-detected-check]]
+- id: stt-english-language-detected-check
+  type: function
+  x: 1380
+  y: 160
+  config:
+    name: 'check: English, language detected'
+    code:
+      $file: stt/stt-english-language-detected-check.py
+  wires: [[stt-english-language-detected-light, stt-report]]
+- id: stt-english-language-detected-light
+  type: ui-light
+  x: 1610
+  y: 160
+  config:
+    name: English, language detected
+    group: Tests
+    label: Speech to text · English, language detected
+    property: ok
+  wires: []
+- id: stt-from-a-file-in
+  type: inject
+  x: 0
+  y: 320
+  config:
+    name: From a file
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[stt-from-a-file-n0]]
+- id: stt-from-a-file-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 320
+  config:
+    mode: bytes
+    language: fr
+  wires: [[stt-from-a-file-n1]]
+- id: stt-from-a-file-n1
+  type: function
+  x: 460
+  y: 320
+  config:
+    name: to a file
+    code:
+      $file: stt/stt-from-a-file-n1.py
+  wires: [[stt-from-a-file-n2]]
+- id: stt-from-a-file-n2
+  type: voice-speech-to-text
+  x: 690
+  y: 320
+  config:
+    model: tiny
+    language: fr
+  wires: [[stt-from-a-file-check]]
+- id: stt-from-a-file-check
+  type: function
+  x: 1380
+  y: 320
+  config:
+    name: 'check: From a file'
+    code:
+      $file: stt/stt-from-a-file-check.py
+  wires: [[stt-from-a-file-light, stt-report]]
+- id: stt-from-a-file-light
+  type: ui-light
+  x: 1610
+  y: 320
+  config:
+    name: From a file
+    group: Tests
+    label: Speech to text · From a file
+    property: ok
+  wires: []
+- id: stt-text-is-an-error-in
+  type: inject
+  x: 0
+  y: 480
+  config:
+    name: Text is an error
+    once: true
+    payload: '"hello"'
+  wires: [[stt-text-is-an-error-n0]]
+- id: stt-text-is-an-error-n0
+  type: voice-speech-to-text
+  x: 230
+  y: 480
+  config:
+    model: tiny
+  wires: [[]]
+- id: stt-text-is-an-error-n1
+  type: catch
+  x: 460
+  y: 550
+  config:
+    scope: selected nodes
+    nodes:
+    - stt-text-is-an-error-n0
+  wires: [[stt-text-is-an-error-check]]
+- id: stt-text-is-an-error-check
+  type: function
+  x: 1380
+  y: 480
+  config:
+    name: 'check: Text is an error'
+    code:
+      $file: stt/stt-text-is-an-error-check.py
+  wires: [[stt-text-is-an-error-light, stt-report]]
+- id: stt-text-is-an-error-light
+  type: ui-light
+  x: 1610
+  y: 480
+  config:
+    name: Text is an error
+    group: Tests
+    label: Speech to text · Text is an error
+    property: ok
+  wires: []
+- id: stt-remote-needs-an-api-key-in
+  type: inject
+  x: 0
+  y: 640
+  config:
+    name: Remote needs an API key
+    once: true
+    payload: '""'
+  wires: [[stt-remote-needs-an-api-key-n0]]
+- id: stt-remote-needs-an-api-key-n0
+  type: function
+  x: 230
+  y: 640
+  config:
+    name: make the audio
+    code:
+      $file: stt/stt-remote-needs-an-api-key-n0.py
+  wires: [[stt-remote-needs-an-api-key-n1]]
+- id: stt-remote-needs-an-api-key-n1
+  type: voice-speech-to-text
+  x: 460
+  y: 640
+  config:
+    provider: remote
+  wires: [[]]
+- id: stt-remote-needs-an-api-key-n2
+  type: catch
+  x: 690
+  y: 710
+  config:
+    scope: selected nodes
+    nodes:
+    - stt-remote-needs-an-api-key-n1
+  wires: [[stt-remote-needs-an-api-key-check]]
+- id: stt-remote-needs-an-api-key-check
+  type: function
+  x: 1380
+  y: 640
+  config:
+    name: 'check: Remote needs an API key'
+    code:
+      $file: stt/stt-remote-needs-an-api-key-check.py
+  wires: [[stt-remote-needs-an-api-key-light, stt-report]]
+- id: stt-remote-needs-an-api-key-light
+  type: ui-light
+  x: 1610
+  y: 640
+  config:
+    name: Remote needs an API key
+    group: Tests
+    label: Speech to text · Remote needs an API key
+    property: ok
+  wires: []

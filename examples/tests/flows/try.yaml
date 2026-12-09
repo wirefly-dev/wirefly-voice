@@ -1,0 +1,119 @@
+id: try
+label: Try it
+nodes:
+- id: try-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Try it
+    text: 'Checks for a person: press Record on the Try it page and speak (French), or Say to hear the
+      voice. Speech to text uses Whisper small (500 MB, downloaded the first time).'
+  wires: []
+- id: try-record
+  type: ui-button
+  x: 0
+  y: 0
+  config:
+    group: Try it
+    label: Record 5 s
+    payload: '""'
+  wires: [[try-mic]]
+- id: try-mic
+  type: voice-microphone
+  x: 230
+  y: 0
+  config: {}
+  wires: [[try-vad]]
+- id: try-vad
+  type: voice-activity
+  x: 460
+  y: 0
+  config: {}
+  wires: [[try-stt], [try-nobody]]
+- id: try-stt
+  type: voice-speech-to-text
+  x: 690
+  y: 0
+  config:
+    language: fr
+  wires: [[try-said, try-debug]]
+- id: try-nobody
+  type: function
+  x: 690
+  y: 70
+  config:
+    name: nobody spoke
+    code:
+      $file: try/try-nobody.py
+  wires: [[try-said]]
+- id: try-said
+  type: ui-text
+  x: 920
+  y: 0
+  config:
+    name: You said
+    group: Try it
+    label: You said
+  wires: []
+- id: try-debug
+  type: debug
+  x: 920
+  y: 70
+  config:
+    name: You said
+  wires: []
+- id: try-say
+  type: ui-button
+  x: 0
+  y: 200
+  config:
+    group: Try it
+    label: Say
+    payload: '"Bonjour tout le monde"'
+  wires: [[try-tts]]
+- id: try-tts
+  type: voice-text-to-speech
+  x: 230
+  y: 200
+  config:
+    mode: play
+    language: fr
+  wires: [[]]
+- id: try-repeat
+  type: ui-button
+  x: 0
+  y: 320
+  config:
+    group: Try it
+    label: Repeat after me (5 s)
+    payload: '""'
+  wires: [[try-repeat-mic]]
+- id: try-repeat-mic
+  type: voice-microphone
+  x: 230
+  y: 320
+  config: {}
+  wires: [[try-repeat-vad]]
+- id: try-repeat-vad
+  type: voice-activity
+  x: 460
+  y: 320
+  config:
+    min_silence_ms: 800
+  wires: [[try-repeat-stt], []]
+- id: try-repeat-stt
+  type: voice-speech-to-text
+  x: 690
+  y: 320
+  config:
+    language: fr
+  wires: [[try-repeat-tts, try-said]]
+- id: try-repeat-tts
+  type: voice-text-to-speech
+  x: 920
+  y: 320
+  config:
+    mode: play
+    language: fr
+  wires: [[]]

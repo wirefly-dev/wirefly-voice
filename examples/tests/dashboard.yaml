@@ -1,0 +1,146 @@
+pages:
+- Tests
+- Try it
+layouts:
+  Tests:
+  - id: summary-light
+    x: 0
+    y: 0
+    w: 3
+    h: 1
+  - id: summary-text
+    x: 3
+    y: 0
+    w: 9
+    h: 1
+  - id: tts-text-becomes-wav-bytes-light
+    x: 0
+    y: 1
+    w: 3
+    h: 1
+  - id: tts-a-faster-rate-is-shorter-light
+    x: 3
+    y: 1
+    w: 3
+    h: 1
+  - id: tts-empty-text-is-an-error-light
+    x: 6
+    y: 1
+    w: 3
+    h: 1
+  - id: tts-remote-needs-an-api-key-light
+    x: 9
+    y: 1
+    w: 3
+    h: 1
+  - id: vad-speech-is-found-light
+    x: 0
+    y: 2
+    w: 3
+    h: 1
+  - id: vad-silence-goes-to-output-2-light
+    x: 3
+    y: 2
+    w: 3
+    h: 1
+  - id: vad-a-click-is-ignored-light
+    x: 6
+    y: 2
+    w: 3
+    h: 1
+  - id: vad-a-short-pause-keeps-one-segment-light
+    x: 9
+    y: 2
+    w: 3
+    h: 1
+  - id: vad-a-long-pause-splits-light
+    x: 0
+    y: 3
+    w: 3
+    h: 1
+  - id: vad-without-the-audio-segment-light
+    x: 3
+    y: 3
+    w: 3
+    h: 1
+  - id: vad-stereo-is-an-error-light
+    x: 6
+    y: 3
+    w: 3
+    h: 1
+  - id: vad-text-is-an-error-light
+    x: 9
+    y: 3
+    w: 3
+    h: 1
+  - id: stt-french-both-ways-light
+    x: 0
+    y: 4
+    w: 3
+    h: 1
+  - id: stt-english-language-detected-light
+    x: 3
+    y: 4
+    w: 3
+    h: 1
+  - id: stt-from-a-file-light
+    x: 6
+    y: 4
+    w: 3
+    h: 1
+  - id: stt-text-is-an-error-light
+    x: 9
+    y: 4
+    w: 3
+    h: 1
+  - id: stt-remote-needs-an-api-key-light
+    x: 0
+    y: 5
+    w: 3
+    h: 1
+  - id: mic-1-s-at-16-khz-light
+    x: 3
+    y: 5
+    w: 3
+    h: 1
+  - id: mic-0-5-s-at-48-khz-light
+    x: 6
+    y: 5
+    w: 3
+    h: 1
+  - id: mic-two-microphones-at-once-light
+    x: 9
+    y: 5
+    w: 3
+    h: 1
+  - id: mic-speak-while-recording-light
+    x: 0
+    y: 6
+    w: 3
+    h: 1
+  - id: mic-played-light
+    x: 3
+    y: 6
+    w: 3
+    h: 1
+  Try it:
+  - id: try-record
+    x: 0
+    y: 0
+    w: 3
+    h: 1
+  - id: try-say
+    x: 3
+    y: 0
+    w: 3
+    h: 1
+  - id: try-repeat
+    x: 6
+    y: 0
+    w: 3
+    h: 1
+  - id: try-said
+    x: 0
+    y: 1
+    w: 12
+    h: 1

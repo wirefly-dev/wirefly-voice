@@ -1,0 +1,47 @@
+id: summary
+label: Summary
+nodes:
+- id: summary-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Summary
+    text: Every check reports here through the link channel `voice-tests-results`.
+  wires: []
+- id: summary-in
+  type: link-in
+  x: 0
+  y: 0
+  config:
+    name: results
+    channel: voice-tests-results
+  wires: [[summary-count]]
+- id: summary-count
+  type: function
+  x: 230
+  y: 0
+  config:
+    name: count the results
+    code:
+      $file: summary/summary-count.py
+  wires: [[summary-light, summary-text]]
+- id: summary-light
+  type: ui-light
+  x: 460
+  y: 0
+  config:
+    name: All tests
+    group: Tests
+    label: All tests
+    property: ok
+  wires: []
+- id: summary-text
+  type: ui-text
+  x: 460
+  y: 90
+  config:
+    name: Results
+    group: Tests
+    label: Results
+  wires: []

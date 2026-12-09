@@ -1,0 +1,191 @@
+id: tts
+label: Text to speech
+nodes:
+- id: tts-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Text to speech
+    text: The system voice (espeak-ng on Linux, say on macOS) as WAV bytes; errors through a Catch node.
+  wires: []
+- id: tts-report
+  type: link-out
+  x: 1610
+  y: -90
+  config:
+    name: to the summary
+    channel: voice-tests-results
+  wires: []
+- id: tts-text-becomes-wav-bytes-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: Text becomes WAV bytes
+    once: true
+    payload: '"Bonjour tout le monde"'
+    topic: greeting
+  wires: [[tts-text-becomes-wav-bytes-n0]]
+- id: tts-text-becomes-wav-bytes-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 0
+  config:
+    mode: bytes
+    language: fr
+  wires: [[tts-text-becomes-wav-bytes-check]]
+- id: tts-text-becomes-wav-bytes-check
+  type: function
+  x: 1380
+  y: 0
+  config:
+    name: 'check: Text becomes WAV bytes'
+    code:
+      $file: tts/tts-text-becomes-wav-bytes-check.py
+  wires: [[tts-text-becomes-wav-bytes-light, tts-report]]
+- id: tts-text-becomes-wav-bytes-light
+  type: ui-light
+  x: 1610
+  y: 0
+  config:
+    name: Text becomes WAV bytes
+    group: Tests
+    label: Text to speech · Text becomes WAV bytes
+    property: ok
+  wires: []
+- id: tts-a-faster-rate-is-shorter-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: A faster rate is shorter
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-a-faster-rate-is-shorter-n0, tts-a-faster-rate-is-shorter-slow]]
+- id: tts-a-faster-rate-is-shorter-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 160
+  config:
+    mode: bytes
+    language: fr
+    rate: 300
+  wires: [[tts-a-faster-rate-is-shorter-check]]
+- id: tts-a-faster-rate-is-shorter-check
+  type: function
+  x: 1380
+  y: 160
+  config:
+    name: 'check: A faster rate is shorter'
+    code:
+      $file: tts/tts-a-faster-rate-is-shorter-check.py
+  wires: [[tts-a-faster-rate-is-shorter-light, tts-report]]
+- id: tts-a-faster-rate-is-shorter-light
+  type: ui-light
+  x: 1610
+  y: 160
+  config:
+    name: A faster rate is shorter
+    group: Tests
+    label: Text to speech · A faster rate is shorter
+    property: ok
+  wires: []
+- id: tts-a-faster-rate-is-shorter-slow
+  type: voice-text-to-speech
+  x: 230
+  y: 230
+  config:
+    mode: bytes
+    language: fr
+    rate: 100
+  wires: [[tts-a-faster-rate-is-shorter-check]]
+- id: tts-empty-text-is-an-error-in
+  type: inject
+  x: 0
+  y: 320
+  config:
+    name: Empty text is an error
+    once: true
+    payload: '"   "'
+  wires: [[tts-empty-text-is-an-error-n0]]
+- id: tts-empty-text-is-an-error-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 320
+  config:
+    mode: bytes
+  wires: [[]]
+- id: tts-empty-text-is-an-error-n1
+  type: catch
+  x: 460
+  y: 390
+  config:
+    scope: selected nodes
+    nodes:
+    - tts-empty-text-is-an-error-n0
+  wires: [[tts-empty-text-is-an-error-check]]
+- id: tts-empty-text-is-an-error-check
+  type: function
+  x: 1380
+  y: 320
+  config:
+    name: 'check: Empty text is an error'
+    code:
+      $file: tts/tts-empty-text-is-an-error-check.py
+  wires: [[tts-empty-text-is-an-error-light, tts-report]]
+- id: tts-empty-text-is-an-error-light
+  type: ui-light
+  x: 1610
+  y: 320
+  config:
+    name: Empty text is an error
+    group: Tests
+    label: Text to speech · Empty text is an error
+    property: ok
+  wires: []
+- id: tts-remote-needs-an-api-key-in
+  type: inject
+  x: 0
+  y: 480
+  config:
+    name: Remote needs an API key
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-remote-needs-an-api-key-n0]]
+- id: tts-remote-needs-an-api-key-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 480
+  config:
+    mode: bytes
+    provider: remote
+  wires: [[]]
+- id: tts-remote-needs-an-api-key-n1
+  type: catch
+  x: 460
+  y: 550
+  config:
+    scope: selected nodes
+    nodes:
+    - tts-remote-needs-an-api-key-n0
+  wires: [[tts-remote-needs-an-api-key-check]]
+- id: tts-remote-needs-an-api-key-check
+  type: function
+  x: 1380
+  y: 480
+  config:
+    name: 'check: Remote needs an API key'
+    code:
+      $file: tts/tts-remote-needs-an-api-key-check.py
+  wires: [[tts-remote-needs-an-api-key-light, tts-report]]
+- id: tts-remote-needs-an-api-key-light
+  type: ui-light
+  x: 1610
+  y: 480
+  config:
+    name: Remote needs an API key
+    group: Tests
+    label: Text to speech · Remote needs an API key
+    property: ok
+  wires: []
