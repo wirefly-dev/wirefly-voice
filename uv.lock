@@ -861,6 +861,32 @@ wheels = [
 ]
 
 [[package]]
+name = "pathvalidate"
+version = "3.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/fa/2a/52a8da6fe965dea6192eb716b357558e103aea0a1e9a8352ad575a8406ca/pathvalidate-3.3.1.tar.gz", hash = "sha256:b18c07212bfead624345bb8e1d6141cdcf15a39736994ea0b94035ad2b1ba177", size = 63262, upload-time = "2025-06-15T09:07:20.736Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/pathvalidate-3.3.1-py3-none-any.whl", hash = "sha256:5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f", size = 24305, upload-time = "2025-06-15T09:07:19.117Z" },
+]
+
+[[package]]
+name = "piper-tts"
+version = "1.9.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "onnxruntime" },
+    { name = "pathvalidate" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8f/c5/a7ad5a343065be47223a1b2b9475f69aa638ed2be0badd2e2d227aece649/piper_tts-1.9.0.tar.gz", hash = "sha256:1934ffb206587cf19503dfb3f80d9ff6d85504bce28c452cbd7c04dceab15f6c", size = 24975831, upload-time = "2026-12-03T19:56:39.018Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a1/b3/4f877f3aba5407a851579e1af4b7529b52fefbe31e48065380d2cb0ca911/piper_tts-1.9.0-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:8be22714a4f25954222c01995a00b07a227396139de870f90015d2e49cee80f1", size = 34786140, upload-time = "2026-12-03T19:56:24.538Z" },
+    { url = "https://files.pythonhosted.org/packages/05/11/536839bd9c4ae612074324a1a2ec27f84cd21c33ce326414c2f431218d0d/piper_tts-1.9.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:2ee82c61cfece029fa2e892357321c0a94e579663bf48277019dbd67d8aacc5d", size = 34794016, upload-time = "2026-12-03T19:56:27.308Z" },
+    { url = "https://files.pythonhosted.org/packages/64/ec/5864493bed0eedda9c362ea0c14f06301f72c8ca51dbf5ac020fe364741b/piper_tts-1.9.0-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:906f77eee7695d42ce15fda6a69559ad281ce834822462d096a4061575015320", size = 34805884, upload-time = "2026-12-03T19:56:30.387Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/f4/29ce80959f1eea5092316f9752cb954672b71d984df2c94b8fc26a0be685/piper_tts-1.9.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:4be8082097089185fcdc69b7b818413a0294522119d21e90dad511f6b7ab5dc9", size = 34805604, upload-time = "2026-12-03T19:56:33.299Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/49/c4a5386fabe03fb47f7cd27adada5f1446a152debc435d38684f4b6a2101/piper_tts-1.9.0-cp39-abi3-win_amd64.whl", hash = "sha256:58f34a4fb6e95f9a114edde28c3bce238e241e867ccebae0ac56f760f2e6d0f8", size = 34797469, upload-time = "2026-12-03T19:56:36.207Z" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1715,6 +1741,7 @@ source = { virtual = "." }
 dev = [
     { name = "faster-whisper" },
     { name = "numpy" },
+    { name = "piper-tts" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "sounddevice" },
@@ -1727,6 +1754,7 @@ dev = [
 dev = [
     { name = "faster-whisper", specifier = ">=1.1" },
     { name = "numpy", specifier = ">=2" },
+    { name = "piper-tts", specifier = ">=1.9" },
     { name = "pytest", specifier = ">=9" },
     { name = "pytest-asyncio", specifier = ">=1.5" },
     { name = "sounddevice", specifier = ">=0.5" },

@@ -1,8 +1,8 @@
 """Wirefly voice pack: microphone, speech to text, text to speech, voice activity.
 
-Install it from Manage palette › Install › From git; Wirefly installs faster-whisper, numpy and sounddevice
-(listed in wirefly-pack.toml). PortAudio (microphone, playback) and, on Linux, espeak-ng (local text to speech) are
-system libraries to install yourself.
+Install it from Manage palette › Install › From git; Wirefly installs faster-whisper, piper-tts, numpy and
+sounddevice (listed in wirefly-pack.toml). PortAudio (microphone, playback) and, on Linux, espeak-ng (the system
+voice; Piper does not need it) are system libraries to install yourself.
 """
 
 from __future__ import annotations
@@ -14,10 +14,11 @@ from pathlib import Path
 from typing import Any, Literal
 
 import httpx
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from wirefly.desktop.system import DesktopError, run
 from wirefly.node import Msg, Node, SendFn
+from wirefly_voice import piper
 from wirefly_voice.audio import (
     bytes_payload,
     local_tts_command,
@@ -179,23 +180,36 @@ class SpeechToText(Node):
 
 
 class TextToSpeech(Node):
-    """Speaks text, with the system voice or through an OpenAI-compatible API.
+    """Speaks text: with Piper, a neural voice on this computer, the system voice, or an OpenAI-compatible API.
 
     ### Inputs
-    - **Input** — the text to say in `payload`.
+    - **Input** — the text to say in `payload`; `voice` (optional) names another voice for this message.
 
     ### Outputs
-    - **Output** — with *Output* set to keep the audio, `payload` is WAV bytes (`mime` is `audio/wav`);
-      otherwise the message passes through once the text has been said.
+    - **Output** — with *Output* set to keep the audio, `payload` is WAV bytes (`mime` is `audio/wav`) and
+      `voice` the voice that spoke; otherwise the message passes through once the text has been said.
 
     ### Settings
-    - **Provider** — *local* uses the system voice (espeak-ng on Linux, `say` on macOS, System.Speech on
-      Windows); *remote* posts to `<base URL>/audio/speech`.
+    - **Provider** — *piper* (default): a natural-sounding neural voice that runs on this computer, offline once
+      the voice is downloaded; *system*: the system voice (espeak-ng on Linux, `say` on macOS, System.Speech on
+      Windows), robotic but nothing to download; *remote*: posts to `<base URL>/audio/speech`.
     - **Output** — play the audio on this computer, send it on, or both.
-    - **Voice** — local: a system voice name (espeak-ng `fr`, macOS `Thomas`…); remote: `alloy`, `nova`… Empty for the default.
-    - **Language** — local, without a voice: espeak-ng picks a voice for this language (`fr`, `en-gb`…).
-    - **Local speech rate** — words per minute.
+    - **Voice** — empty for the voice of **Language**. Piper: a voice name of the list, any voice of the
+      [Piper catalogue](https://huggingface.co/rhasspy/piper-voices), or the path of a `.onnx` voice file;
+      system: a system voice name (espeak-ng `fr`, macOS `Thomas`…); remote: `alloy`, `nova`…
+    - **Language** — without a voice: `fr`, `en`, `en-gb`, `de`, `es`, `it`, `nl`, `pt`… Piper speaks it with
+      the voice marked *default* for it in the list below (English when empty); espeak-ng picks a voice for it.
+    - **Speech rate** — words per minute; for Piper, 175 is the voice's own pace (350 says it twice as fast).
     - **API key** — remote only; kept out of the flow files, in the project's `secrets.yaml`.
+
+    ### Piper voices
+    A voice is downloaded the first time it speaks (60 to 115 MB, from Hugging Face), then kept in the cache
+    folder (`~/.cache/wirefly-voice/piper` on Linux, or `$WIREFLY_VOICE_CACHE`): the status shows the download.
+    The voices of the list allow any use, commercial included; their licence is the one of their recordings:
+
+{voices}
+
+    Other voices of the catalogue may not allow commercial use: read their model card before using one.
     """
 
     type = "voice-text-to-speech"
@@ -206,15 +220,23 @@ class TextToSpeech(Node):
     outputs = 1
 
     class Config(Node.Config):
-        provider: Literal["local", "remote"] = Field(default="local", title="Provider")
+        provider: Literal["piper", "system", "remote"] = Field(default="piper", title="Provider")
         mode: Literal["bytes", "play", "bytes-and-play"] = Field(default="bytes-and-play", title="Output")
         model: str = Field(default="tts-1", title="Remote model")
-        voice: str = Field(default="", title="Voice")
+        voice: str = Field(default="", title="Voice", examples=list(piper.VOICES))
         language: str = Field(default="", title="Language")
-        rate: int = Field(default=175, ge=50, le=500, title="Local speech rate")
+        rate: int = Field(default=175, ge=50, le=500, title="Speech rate")
         base_url: str = Field(default="https://api.openai.com/v1", title="Remote base URL")
         api_key: str = Field(default="", title="API key", max_length=2000, json_schema_extra={"format": "password"})
         timeout: float = Field(default=60, ge=1, le=600, title="Timeout")
+
+        @model_validator(mode="before")
+        @classmethod
+        def _local_is_system(cls, data: Any) -> Any:
+            """Flows made before Piper: provider `local` was the system voice."""
+            if isinstance(data, dict) and data.get("provider") == "local":
+                return {**data, "provider": "system"}
+            return data
 
     async def on_start(self) -> None:
         self._halt = threading.Event()
@@ -223,38 +245,47 @@ class TextToSpeech(Node):
     async def on_stop(self) -> None:
         self._halt.set()  # ends this node's playback in progress
 
-    async def _local(self, text: str) -> bytes:
+    async def _system(self, text: str, voice: str) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
             out = str(Path(tmp) / "speech.wav")
-            cmd, env = local_tts_command(self.config.voice, self.config.language, self.config.rate, out)
+            cmd, env = local_tts_command(voice, self.config.language, self.config.rate, out)
             code, _, err = await run(*cmd, stdin=text.encode(), timeout=self.config.timeout, env=env)
             if code != 0:
                 raise DesktopError(f"{Path(cmd[0]).name} failed: {err.decode(errors='replace').strip()}")
             return Path(out).read_bytes()
+
+    async def _piper(self, text: str, voice: str) -> bytes:
+        if not voice.endswith(".onnx") and not piper.is_downloaded(voice):
+            piper.model_path(voice)  # a name that cannot be a voice fails here, before any download
+            self.status("yellow", f"downloading the voice {voice}")
+            await asyncio.to_thread(piper.download, voice)
+            self.status("yellow", "speaking")
+        model = await asyncio.to_thread(piper.load, piper.model_path(voice))
+        return await asyncio.to_thread(piper.synthesize, model, text, self.config.rate)
 
     async def on_message(self, msg: Msg, send: SendFn) -> None:
         payload = msg.get("payload")
         text = "" if payload is None else str(payload)
         if not text.strip():
             raise ValueError("payload is empty")
+        voice = str(msg.get("voice") or self.config.voice).strip()
 
         self.status("yellow", "speaking")
-        if self.config.provider == "local":
-            data = await self._local(text)
+        if self.config.provider == "piper":
+            voice = piper.voice_name(voice, self.config.language)
+            data = await self._piper(text, voice)
+        elif self.config.provider == "system":
+            data = await self._system(text, voice)
         else:
             if not self.config.api_key:
                 raise ValueError("API key is required for the remote provider")
+            voice = voice or "alloy"
             url = f"{self.config.base_url.rstrip('/')}/audio/speech"
             async with httpx.AsyncClient(timeout=self.config.timeout) as client:
                 response = await client.post(
                     url,
                     headers={"Authorization": f"Bearer {self.config.api_key}"},
-                    json={
-                        "model": self.config.model,
-                        "voice": self.config.voice or "alloy",
-                        "input": text,
-                        "response_format": "wav",
-                    },
+                    json={"model": self.config.model, "voice": voice, "input": text, "response_format": "wav"},
                 )
                 response.raise_for_status()
                 data = response.content
@@ -267,7 +298,18 @@ class TextToSpeech(Node):
         out = {**msg}
         if self.config.mode in ("bytes", "bytes-and-play"):
             out.update(payload=data, mime="audio/wav")
+            if voice:
+                out["voice"] = voice
         await send(out)
+
+
+TextToSpeech.__doc__ = (TextToSpeech.__doc__ or "").replace(
+    "{voices}",
+    "\n".join(
+        f"    - `{key}` — {what}, {licence}" + (" (default)" if key in piper.DEFAULTS.values() else "")
+        for key, (licence, what) in piper.VOICES.items()
+    ),
+)
 
 
 class VoiceActivity(Node):

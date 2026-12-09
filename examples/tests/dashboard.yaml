@@ -123,6 +123,26 @@ layouts:
     y: 6
     w: 3
     h: 1
+  - id: tts-piper-speaks-french-light
+    x: 0
+    y: 7
+    w: 3
+    h: 1
+  - id: tts-msg-voice-picks-the-voice-light
+    x: 3
+    y: 7
+    w: 3
+    h: 1
+  - id: tts-the-system-voice-still-speaks-light
+    x: 6
+    y: 7
+    w: 3
+    h: 1
+  - id: tts-a-name-that-is-no-voice-light
+    x: 9
+    y: 7
+    w: 3
+    h: 1
   Try it:
   - id: try-record
     x: 0
@@ -143,4 +163,24 @@ layouts:
     x: 0
     y: 1
     w: 12
+    h: 1
+  - id: try-voice-siwis
+    x: 0
+    y: 2
+    w: 3
+    h: 1
+  - id: try-voice-upmc
+    x: 3
+    y: 2
+    w: 3
+    h: 1
+  - id: try-voice-tom
+    x: 6
+    y: 2
+    w: 3
+    h: 1
+  - id: try-voice-system
+    x: 9
+    y: 2
+    w: 3
     h: 1

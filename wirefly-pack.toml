@@ -2,8 +2,8 @@
 [pack]
 name = "voice"
 title = "Voice"
-version = "0.2.0"
-description = "Microphone, speech to text, text to speech, voice activity"
+version = "0.3.0"
+description = "Microphone, speech to text, natural text to speech (Piper), voice activity"
 license = "GPL-3.0-or-later"
 authors = ["X99"]
 homepage = "https://github.com/wirefly-dev/wirefly-voice"
@@ -11,7 +11,7 @@ wirefly = ">=0.7"
 
 [python]
 package = "wirefly_voice"
-requires = ["faster-whisper>=1.1", "numpy>=2", "sounddevice>=0.5"]
+requires = ["faster-whisper>=1.1", "numpy>=2", "piper-tts>=1.9", "sounddevice>=0.5"]
 
 [nodes]
 files = ["voice_nodes.py"]
@@ -24,10 +24,15 @@ install = { arch = "portaudio", debian = "libportaudio2", fedora = "portaudio" }
 
 [[system]]
 name = "espeak-ng"
-why = "local text to speech"
+why = "the system voice (Text to speech, provider system); Piper does not need it"
 platforms = ["linux"]
 binary = "espeak-ng"
 install = { arch = "espeak-ng", debian = "espeak-ng", fedora = "espeak-ng" }
+
+[[downloads]]
+what = "Piper voice"
+size = "60 to 115 MB per voice"
+when = "the first time a Text to speech node speaks with that voice"
 
 [[downloads]]
 what = "Whisper model"

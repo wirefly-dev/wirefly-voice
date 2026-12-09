@@ -8,7 +8,8 @@ nodes:
   config:
     name: Try it
     text: 'Checks for a person: press Record on the Try it page and speak (French), or Say to hear the
-      voice. Speech to text uses Whisper small (500 MB, downloaded the first time).'
+      voice. Speech to text uses Whisper small (500 MB, downloaded the first time). The Say: buttons compare
+      the French voices (each Piper voice is downloaded the first time, 63 to 77 MB).'
   wires: []
 - id: try-record
   type: ui-button
@@ -116,4 +117,104 @@ nodes:
   config:
     mode: play
     language: fr
+  wires: [[]]
+- id: try-voice-siwis
+  type: ui-button
+  x: 0
+  y: 440
+  config:
+    group: Try it
+    label: 'Say: siwis (female)'
+    payload: '"Bonjour, je suis Wirefly. Il fait dix-neuf degrés dans le salon, et la porte du garage
+      est ouverte."'
+  wires: [[try-voice-siwis-set]]
+- id: try-voice-siwis-set
+  type: function
+  x: 230
+  y: 440
+  config:
+    name: 'voice: siwis'
+    code:
+      $file: try/try-voice-siwis-set.py
+  wires: [[try-voice-siwis-tts]]
+- id: try-voice-siwis-tts
+  type: voice-text-to-speech
+  x: 460
+  y: 440
+  config:
+    mode: play
+    language: fr
+  wires: [[]]
+- id: try-voice-upmc
+  type: ui-button
+  x: 0
+  y: 520
+  config:
+    group: Try it
+    label: 'Say: upmc (female)'
+    payload: '"Bonjour, je suis Wirefly. Il fait dix-neuf degrés dans le salon, et la porte du garage
+      est ouverte."'
+  wires: [[try-voice-upmc-set]]
+- id: try-voice-upmc-set
+  type: function
+  x: 230
+  y: 520
+  config:
+    name: 'voice: upmc'
+    code:
+      $file: try/try-voice-upmc-set.py
+  wires: [[try-voice-upmc-tts]]
+- id: try-voice-upmc-tts
+  type: voice-text-to-speech
+  x: 460
+  y: 520
+  config:
+    mode: play
+    language: fr
+  wires: [[]]
+- id: try-voice-tom
+  type: ui-button
+  x: 0
+  y: 600
+  config:
+    group: Try it
+    label: 'Say: tom (male)'
+    payload: '"Bonjour, je suis Wirefly. Il fait dix-neuf degrés dans le salon, et la porte du garage
+      est ouverte."'
+  wires: [[try-voice-tom-set]]
+- id: try-voice-tom-set
+  type: function
+  x: 230
+  y: 600
+  config:
+    name: 'voice: tom'
+    code:
+      $file: try/try-voice-tom-set.py
+  wires: [[try-voice-tom-tts]]
+- id: try-voice-tom-tts
+  type: voice-text-to-speech
+  x: 460
+  y: 600
+  config:
+    mode: play
+    language: fr
+  wires: [[]]
+- id: try-voice-system
+  type: ui-button
+  x: 0
+  y: 680
+  config:
+    group: Try it
+    label: 'Say: system voice'
+    payload: '"Bonjour, je suis Wirefly. Il fait dix-neuf degrés dans le salon, et la porte du garage
+      est ouverte."'
+  wires: [[try-voice-system-tts]]
+- id: try-voice-system-tts
+  type: voice-text-to-speech
+  x: 460
+  y: 680
+  config:
+    mode: play
+    language: fr
+    provider: system
   wires: [[]]

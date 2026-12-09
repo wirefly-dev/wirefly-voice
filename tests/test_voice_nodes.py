@@ -380,7 +380,7 @@ def test_local_tts_without_espeak(monkeypatch: pytest.MonkeyPatch) -> None:
         audio.local_tts_command("", "", 175, "o.wav")
 
 
-async def test_text_to_speech_local(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_text_to_speech_system(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: list[bytes] = []
 
     async def fake_run(*cmd: str, stdin: bytes, **_: object):
@@ -391,7 +391,7 @@ async def test_text_to_speech_local(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(audio.sys, "platform", "linux")
     monkeypatch.setattr(audio.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(voice_nodes, "run", fake_run)
-    h = NodeHarness(TextToSpeech, {"mode": "bytes"})
+    h = NodeHarness(TextToSpeech, {"provider": "system", "mode": "bytes"})
     await h.start()
     await h.input({"payload": "-- Bonjour"})
     assert seen == ["-- Bonjour".encode()]
@@ -399,14 +399,14 @@ async def test_text_to_speech_local(monkeypatch: pytest.MonkeyPatch) -> None:
     await h.stop()
 
 
-async def test_text_to_speech_local_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_text_to_speech_system_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_run(*cmd: str, **_: object):
         return 1, b"", b"no such voice"
 
     monkeypatch.setattr(audio.sys, "platform", "linux")
     monkeypatch.setattr(audio.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(voice_nodes, "run", fake_run)
-    h = NodeHarness(TextToSpeech, {"mode": "bytes", "voice": "xx"})
+    h = NodeHarness(TextToSpeech, {"provider": "system", "mode": "bytes", "voice": "xx"})
     await h.start()
     with pytest.raises(audio.DesktopError, match="no such voice"):
         await h.input({"payload": "Bonjour"})
@@ -414,7 +414,7 @@ async def test_text_to_speech_local_failure(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def speaks(monkeypatch: pytest.MonkeyPatch, samples: int) -> None:
-    """Local text to speech writes `samples` samples of WAV at 16 kHz."""
+    """The system voice writes `samples` samples of WAV at 16 kHz (nodes with provider "system")."""
 
     async def fake_run(*cmd: str, **_: object):
         Path(cmd[cmd.index("-w") + 1]).write_bytes(wav_bytes([100] * samples))
@@ -429,7 +429,7 @@ def speaks(monkeypatch: pytest.MonkeyPatch, samples: int) -> None:
 @pytest.mark.parametrize("mode", ["play", "bytes-and-play"])
 async def test_text_to_speech_plays_on_a_stream_of_its_own(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice, mode: str) -> None:
     speaks(monkeypatch, 4000)
-    h = NodeHarness(TextToSpeech, {"mode": mode})
+    h = NodeHarness(TextToSpeech, {"provider": "system", "mode": mode})
     await h.start()
     await h.input({"payload": "Bonjour", "topic": "t"})
     [out] = sd.outputs
@@ -448,7 +448,7 @@ async def test_text_to_speech_stop_ends_the_playback(monkeypatch: pytest.MonkeyP
     import asyncio
 
     speaks(monkeypatch, 60 * RATE)
-    h = NodeHarness(TextToSpeech, {"mode": "play"})
+    h = NodeHarness(TextToSpeech, {"provider": "system", "mode": "play"})
     await h.start()
     playing = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -467,7 +467,7 @@ async def test_speaking_while_recording(monkeypatch: pytest.MonkeyPatch, sd: Fak
     import asyncio
 
     speaks(monkeypatch, 8000)
-    mic, tts = NodeHarness(Microphone, {"duration": 1}), NodeHarness(TextToSpeech, {"mode": "play"})
+    mic, tts = NodeHarness(Microphone, {"duration": 1}), NodeHarness(TextToSpeech, {"provider": "system", "mode": "play"})
     await mic.start()
     await tts.start()
     await asyncio.gather(mic.input({}), tts.input({"payload": "Bonjour"}))
@@ -546,7 +546,7 @@ async def test_text_to_speech_remote(monkeypatch: pytest.MonkeyPatch) -> None:
     await h.input({"payload": "Hello", "topic": "t"})
     body = json.loads(seen[0].content)
     assert body == {"model": "tts-1", "voice": "alloy", "input": "Hello", "response_format": "wav"}
-    assert h.sent == [(0, {"payload": wav_bytes([5]), "mime": "audio/wav", "topic": "t"})]
+    assert h.sent == [(0, {"payload": wav_bytes([5]), "mime": "audio/wav", "topic": "t", "voice": "alloy"})]
     await h.stop()
 
 

@@ -76,7 +76,7 @@ nodes:
   y: 160
   config:
     mode: bytes
-    voice: en
+    language: en
   wires: [[stt-english-language-detected-n1]]
 - id: stt-english-language-detected-n1
   type: voice-speech-to-text

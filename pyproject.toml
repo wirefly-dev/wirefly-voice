@@ -12,6 +12,7 @@ dev = [
     "faster-whisper>=1.1",
     "numpy>=2",
     "sounddevice>=0.5",
+    "piper-tts>=1.9",
     "pytest>=9",
     "pytest-asyncio>=1.5",
 ]

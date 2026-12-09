@@ -7,7 +7,8 @@ nodes:
   y: -90
   config:
     name: Text to speech
-    text: The system voice (espeak-ng on Linux, say on macOS) as WAV bytes; errors through a Catch node.
+    text: Piper (the default) and the system voice as WAV bytes; errors through a Catch node. Piper downloads
+      its French voice (63 MB) the first time.
   wires: []
 - id: tts-report
   type: link-out
@@ -187,5 +188,168 @@ nodes:
     name: Remote needs an API key
     group: Tests
     label: Text to speech · Remote needs an API key
+    property: ok
+  wires: []
+- id: tts-piper-speaks-french-in
+  type: inject
+  x: 0
+  y: 640
+  config:
+    name: Piper speaks French
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-piper-speaks-french-n0]]
+- id: tts-piper-speaks-french-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 640
+  config:
+    mode: bytes
+    language: fr
+  wires: [[tts-piper-speaks-french-check]]
+- id: tts-piper-speaks-french-check
+  type: function
+  x: 1380
+  y: 640
+  config:
+    name: 'check: Piper speaks French'
+    code:
+      $file: tts/tts-piper-speaks-french-check.py
+  wires: [[tts-piper-speaks-french-light, tts-report]]
+- id: tts-piper-speaks-french-light
+  type: ui-light
+  x: 1610
+  y: 640
+  config:
+    name: Piper speaks French
+    group: Tests
+    label: Text to speech · Piper speaks French
+    property: ok
+  wires: []
+- id: tts-msg-voice-picks-the-voice-in
+  type: inject
+  x: 0
+  y: 730
+  config:
+    name: msg.voice picks the voice
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-msg-voice-picks-the-voice-n0]]
+- id: tts-msg-voice-picks-the-voice-n0
+  type: function
+  x: 230
+  y: 730
+  config:
+    name: 'voice: siwis'
+    code:
+      $file: tts/tts-msg-voice-picks-the-voice-n0.py
+  wires: [[tts-msg-voice-picks-the-voice-n1]]
+- id: tts-msg-voice-picks-the-voice-n1
+  type: voice-text-to-speech
+  x: 460
+  y: 730
+  config:
+    mode: bytes
+    language: en
+  wires: [[tts-msg-voice-picks-the-voice-check]]
+- id: tts-msg-voice-picks-the-voice-check
+  type: function
+  x: 1380
+  y: 730
+  config:
+    name: 'check: msg.voice picks the voice'
+    code:
+      $file: tts/tts-msg-voice-picks-the-voice-check.py
+  wires: [[tts-msg-voice-picks-the-voice-light, tts-report]]
+- id: tts-msg-voice-picks-the-voice-light
+  type: ui-light
+  x: 1610
+  y: 730
+  config:
+    name: msg.voice picks the voice
+    group: Tests
+    label: Text to speech · msg.voice picks the voice
+    property: ok
+  wires: []
+- id: tts-the-system-voice-still-speaks-in
+  type: inject
+  x: 0
+  y: 820
+  config:
+    name: The system voice still speaks
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-the-system-voice-still-speaks-n0]]
+- id: tts-the-system-voice-still-speaks-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 820
+  config:
+    mode: bytes
+    provider: system
+    language: fr
+  wires: [[tts-the-system-voice-still-speaks-check]]
+- id: tts-the-system-voice-still-speaks-check
+  type: function
+  x: 1380
+  y: 820
+  config:
+    name: 'check: The system voice still speaks'
+    code:
+      $file: tts/tts-the-system-voice-still-speaks-check.py
+  wires: [[tts-the-system-voice-still-speaks-light, tts-report]]
+- id: tts-the-system-voice-still-speaks-light
+  type: ui-light
+  x: 1610
+  y: 820
+  config:
+    name: The system voice still speaks
+    group: Tests
+    label: Text to speech · The system voice still speaks
+    property: ok
+  wires: []
+- id: tts-a-name-that-is-no-voice-in
+  type: inject
+  x: 0
+  y: 910
+  config:
+    name: A name that is no voice
+    once: true
+    payload: '"Bonjour tout le monde"'
+  wires: [[tts-a-name-that-is-no-voice-n0]]
+- id: tts-a-name-that-is-no-voice-n0
+  type: voice-text-to-speech
+  x: 230
+  y: 910
+  config:
+    mode: bytes
+    voice: Thomas
+  wires: [[]]
+- id: tts-a-name-that-is-no-voice-catch
+  type: catch
+  x: 460
+  y: 980
+  config:
+    scope: selected nodes
+    nodes:
+    - tts-a-name-that-is-no-voice-n0
+  wires: [[tts-a-name-that-is-no-voice-check]]
+- id: tts-a-name-that-is-no-voice-check
+  type: function
+  x: 1380
+  y: 910
+  config:
+    name: 'check: A name that is no voice'
+    code:
+      $file: tts/tts-a-name-that-is-no-voice-check.py
+  wires: [[tts-a-name-that-is-no-voice-light, tts-report]]
+- id: tts-a-name-that-is-no-voice-light
+  type: ui-light
+  x: 1610
+  y: 910
+  config:
+    name: A name that is no voice
+    group: Tests
+    label: Text to speech · A name that is no voice
     property: ok
   wires: []

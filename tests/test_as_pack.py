@@ -43,7 +43,7 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert p["commit"] == head
             assert p["ok"], [c for c in p["checks"] if c["state"] == "error"]
             assert p["name"] == "voice" and p["manifest"]["pack"]["title"] == "Voice"
-            assert p["requirements"] == ["faster-whisper>=1.1", "numpy>=2", "sounddevice>=0.5"]
+            assert p["requirements"] == ["faster-whisper>=1.1", "numpy>=2", "piper-tts>=1.9", "sounddevice>=0.5"]
             assert p["package"] == "wirefly_voice"
             assert sorted(f["file"] for f in p["files"]) == ["voice_nodes.py"]
             states = {c["id"]: c["state"] for c in p["checks"]}
