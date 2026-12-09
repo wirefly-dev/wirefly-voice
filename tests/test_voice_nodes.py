@@ -157,23 +157,135 @@ def test_pcm_rejects_stereo() -> None:
 # ------------------------------------------------------------------------ microphone
 
 
+class FakeSoundDevice(types.ModuleType):
+    """sounddevice with streams only: rec(), play(), wait() and stop() share one stream, the nodes must not use them."""
+
+    def __init__(self, level: int = 7) -> None:
+        super().__init__("sounddevice")
+        self.level = level
+        self.inputs: list[dict] = []
+        self.outputs: list[dict] = []
+        self.on_read = lambda stream: None  # called before each read, from the recording thread
+        self.on_write = lambda stream: None  # called before each write, from the playing thread
+        test = self
+
+        class InputStream:
+            def __init__(self, **kw: object) -> None:
+                self.kw, self.read_frames, self.closed = kw, 0, False
+                test.inputs.append({"stream": self, **kw})
+
+            def start(self) -> None:
+                pass
+
+            def read(self, frames: int):
+                import numpy as np
+
+                test.on_read(self)
+                self.read_frames += frames
+                return np.full((frames, 1), test.level, np.int16), False
+
+            def close(self) -> None:
+                self.closed = True
+
+        class OutputStream:
+            def __init__(self, **kw: object) -> None:
+                self.kw, self.written, self.stopped, self.closed = kw, [], False, False
+                test.outputs.append({"stream": self, **kw})
+
+            def start(self) -> None:
+                pass
+
+            def write(self, samples) -> None:
+                assert samples.ndim == 2 and samples.shape[1] == 1
+                test.on_write(self)
+                self.written.append(len(samples))
+
+            def stop(self) -> None:
+                self.stopped = True
+
+            def close(self) -> None:
+                self.closed = True
+
+        self.InputStream, self.OutputStream = InputStream, OutputStream
+
+
+@pytest.fixture
+def sd(monkeypatch: pytest.MonkeyPatch) -> FakeSoundDevice:
+    fake = FakeSoundDevice()
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    return fake
+
+
 @needs_numpy
 @pytest.mark.parametrize(("device", "expected"), [("", None), ("3", 3), (" USB ", "USB")])
-async def test_microphone_device(monkeypatch: pytest.MonkeyPatch, device: str, expected: object) -> None:
-    import numpy as np
-
-    calls: list[dict] = []
-    fake = types.ModuleType("sounddevice")
-    fake.rec = lambda frames, **kw: calls.append({"frames": frames, **kw}) or np.zeros((frames, 1), np.int16)
-    fake.wait = lambda: None
-    fake.stop = lambda: None
-    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+async def test_microphone_device(sd: FakeSoundDevice, device: str, expected: object) -> None:
     h = NodeHarness(Microphone, {"duration": 0.5, "device": device})
     await h.start()
-    await h.input({"payload": True})
-    assert calls[0]["device"] == expected and calls[0]["frames"] == ms(500)
-    [(_, msg)] = h.sent
-    assert msg["mime"] == "audio/wav" and len(audio.pcm_from_wav(msg["payload"])[0]) == ms(500)
+    await h.input({"payload": True, "topic": "t"})
+    [rec] = sd.inputs
+    assert rec["device"] == expected and rec["samplerate"] == RATE and rec["channels"] == 1 and rec["dtype"] == "int16"
+    assert rec["stream"].read_frames == ms(500) and rec["stream"].closed
+    [(port, msg)] = h.sent
+    pcm, rate = audio.pcm_from_wav(msg["payload"])
+    assert port == 0 and rate == RATE and len(pcm) == ms(500) and set(pcm.tolist()) == {7}
+    assert {k: msg[k] for k in ("mime", "duration", "sample_rate", "topic")} == {"mime": "audio/wav", "duration": 0.5, "sample_rate": RATE, "topic": "t"}
+    await h.stop()
+
+
+@needs_numpy
+async def test_microphone_48k(sd: FakeSoundDevice) -> None:
+    h = NodeHarness(Microphone, {"duration": 0.25, "sample_rate": 48000})
+    await h.start()
+    await h.input({})
+    pcm, rate = audio.pcm_from_wav(h.sent[0][1]["payload"])
+    assert rate == 48000 and len(pcm) == 12000 and sd.inputs[0]["samplerate"] == 48000
+    await h.stop()
+
+
+@needs_numpy
+async def test_two_microphones_record_at_once_on_streams_of_their_own(sd: FakeSoundDevice) -> None:
+    """sounddevice's rec() would stop the first recording when the second starts (zeros, no error)."""
+    import asyncio
+
+    nodes = [NodeHarness(Microphone, {"duration": 1}) for _ in range(2)]
+    for h in nodes:
+        await h.start()
+    await asyncio.gather(*(h.input({}) for h in nodes))
+    assert len(sd.inputs) == 2 and sd.inputs[0]["stream"] is not sd.inputs[1]["stream"]
+    for h in nodes:
+        pcm, _ = audio.pcm_from_wav(h.sent[0][1]["payload"])
+        assert len(pcm) == RATE and set(pcm.tolist()) == {7}
+        await h.stop()
+
+
+@needs_numpy
+async def test_microphone_stop_cuts_the_recording_and_sends_nothing(sd: FakeSoundDevice) -> None:
+    import asyncio
+
+    h = NodeHarness(Microphone, {"duration": 60})
+    await h.start()
+    reading = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    sd.on_read = lambda stream: loop.call_soon_threadsafe(reading.set)
+    task = asyncio.create_task(h.input({}))
+    await reading.wait()
+    await h.stop()
+    await asyncio.wait_for(task, 2)  # within one chunk (0.1 s), not 60 s
+    assert h.sent == [] and sd.inputs[0]["stream"].closed
+    assert sd.inputs[0]["stream"].read_frames < 60 * RATE
+
+
+@needs_numpy
+async def test_microphone_without_portaudio(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(name: str) -> object:
+        raise RuntimeError("sounddevice cannot load: PortAudio library not found (install PortAudio)")
+
+    monkeypatch.setattr(audio, "voice_import", lambda name: broken(name) if name == "sounddevice" else __import__(name))
+    h = NodeHarness(Microphone, {"duration": 0.1})
+    await h.start()
+    with pytest.raises(RuntimeError, match="install PortAudio"):
+        await h.input({})
+    assert h.sent == []
     await h.stop()
 
 
@@ -289,6 +401,71 @@ async def test_text_to_speech_local_failure(monkeypatch: pytest.MonkeyPatch) -> 
     with pytest.raises(audio.DesktopError, match="no such voice"):
         await h.input({"payload": "Bonjour"})
     await h.stop()
+
+
+def speaks(monkeypatch: pytest.MonkeyPatch, samples: int) -> None:
+    """Local text to speech writes `samples` samples of WAV at 16 kHz."""
+
+    async def fake_run(*cmd: str, **_: object):
+        Path(cmd[cmd.index("-w") + 1]).write_bytes(wav_bytes([100] * samples))
+        return 0, b"", b""
+
+    monkeypatch.setattr(audio.sys, "platform", "linux")
+    monkeypatch.setattr(audio.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(voice_nodes, "run", fake_run)
+
+
+@needs_numpy
+@pytest.mark.parametrize("mode", ["play", "bytes-and-play"])
+async def test_text_to_speech_plays_on_a_stream_of_its_own(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice, mode: str) -> None:
+    speaks(monkeypatch, 4000)
+    h = NodeHarness(TextToSpeech, {"mode": mode})
+    await h.start()
+    await h.input({"payload": "Bonjour", "topic": "t"})
+    [out] = sd.outputs
+    assert out["samplerate"] == RATE and out["channels"] == 1 and out["dtype"] == "float32"
+    assert sum(out["stream"].written) == 4000 and out["stream"].stopped and out["stream"].closed  # played to the end
+    [(_, msg)] = h.sent
+    if mode == "play":
+        assert msg == {"payload": "Bonjour", "topic": "t"}  # the message passes on, without audio
+    else:
+        assert msg["payload"] == wav_bytes([100] * 4000) and msg["mime"] == "audio/wav"
+    await h.stop()
+
+
+@needs_numpy
+async def test_text_to_speech_stop_ends_the_playback(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice) -> None:
+    import asyncio
+
+    speaks(monkeypatch, 60 * RATE)
+    h = NodeHarness(TextToSpeech, {"mode": "play"})
+    await h.start()
+    playing = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    sd.on_write = lambda stream: loop.call_soon_threadsafe(playing.set)
+    task = asyncio.create_task(h.input({"payload": "long"}))
+    await playing.wait()
+    await h.stop()
+    await asyncio.wait_for(task, 2)
+    out = sd.outputs[0]["stream"]
+    assert h.sent == [] and out.closed and not out.stopped and sum(out.written) < 60 * RATE  # cut, not drained
+
+
+@needs_numpy
+async def test_speaking_while_recording(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice) -> None:
+    """sounddevice's play() would stop a recording in progress (and could crash PortAudio from two threads)."""
+    import asyncio
+
+    speaks(monkeypatch, 8000)
+    mic, tts = NodeHarness(Microphone, {"duration": 1}), NodeHarness(TextToSpeech, {"mode": "play"})
+    await mic.start()
+    await tts.start()
+    await asyncio.gather(mic.input({}), tts.input({"payload": "Bonjour"}))
+    pcm, _ = audio.pcm_from_wav(mic.sent[0][1]["payload"])
+    assert len(pcm) == RATE and set(pcm.tolist()) == {7}
+    assert sum(sd.outputs[0]["stream"].written) == 8000
+    await mic.stop()
+    await tts.stop()
 
 
 async def test_text_to_speech_remote(monkeypatch: pytest.MonkeyPatch) -> None:

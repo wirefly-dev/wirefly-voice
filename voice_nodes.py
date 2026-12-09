@@ -1,15 +1,15 @@
 """Wirefly voice pack: microphone, speech to text, text to speech, voice activity.
 
 Install it from Manage palette › Install › From git; Wirefly installs faster-whisper, numpy and sounddevice
-from requirements.txt. PortAudio (microphone, playback) and, on Linux, espeak-ng (local text to speech) are
+(listed in wirefly-pack.toml). PortAudio (microphone, playback) and, on Linux, espeak-ng (local text to speech) are
 system libraries to install yourself.
 """
 
 from __future__ import annotations
 
 import asyncio
-import sys
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Literal
 
@@ -23,6 +23,7 @@ from wirefly_voice.audio import (
     local_tts_command,
     pcm_from_wav,
     play_wav,
+    record_pcm,
     speech_segments,
     voice_import,
     wav_bytes,
@@ -59,29 +60,23 @@ class Microphone(Node):
         device: str = Field(default="", title="Device")
 
     async def on_start(self) -> None:
+        self._halt = threading.Event()
         self.status("grey", "ready")
 
     async def on_message(self, msg: Msg, send: SendFn) -> None:
-        np = voice_import("numpy")
-        sd = voice_import("sounddevice")
-
         device: str | int | None = self.config.device.strip() or None
         if isinstance(device, str) and device.isdigit():
             device = int(device)
 
+        rate = self.config.sample_rate
+
         def record() -> bytes:
-            samples = sd.rec(
-                int(self.config.duration * self.config.sample_rate),
-                samplerate=self.config.sample_rate,
-                channels=1,
-                dtype="int16",
-                device=device,
-            )
-            sd.wait()
-            return wav_bytes(np.asarray(samples).reshape(-1), self.config.sample_rate)
+            return wav_bytes(record_pcm(int(self.config.duration * rate), rate, device, self._halt), rate)
 
         self.status("yellow", "recording")
         data = await asyncio.to_thread(record)
+        if self._halt.is_set():
+            return  # stopped (redeploy): the recording is cut, nothing is sent
         self.status("green", f"{self.config.duration:g}s")
         await send(
             {
@@ -94,8 +89,7 @@ class Microphone(Node):
         )
 
     async def on_stop(self) -> None:
-        if "sounddevice" in sys.modules:
-            sys.modules["sounddevice"].stop()  # ends a recording in progress
+        self._halt.set()  # ends this node's recordings in progress, not the others'
 
 
 class SpeechToText(Node):
@@ -223,7 +217,11 @@ class TextToSpeech(Node):
         timeout: float = Field(default=60, ge=1, le=600, title="Timeout")
 
     async def on_start(self) -> None:
+        self._halt = threading.Event()
         self.status("grey", "ready")
+
+    async def on_stop(self) -> None:
+        self._halt.set()  # ends this node's playback in progress
 
     async def _local(self, text: str) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
@@ -262,7 +260,9 @@ class TextToSpeech(Node):
                 data = response.content
 
         if self.config.mode in ("play", "bytes-and-play"):
-            await asyncio.to_thread(play_wav, data)
+            await asyncio.to_thread(play_wav, data, self._halt)
+            if self._halt.is_set():
+                return  # stopped while speaking (redeploy): nothing is sent
         self.status("green", f"{len(text)} characters")
         out = {**msg}
         if self.config.mode in ("bytes", "bytes-and-play"):

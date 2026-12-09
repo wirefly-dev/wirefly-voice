@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import shutil
 import sys
+import threading
 import wave
 from pathlib import Path
 from typing import Any
@@ -82,11 +83,53 @@ def whisper_audio(data: bytes) -> Any:
     return samples
 
 
-def play_wav(data: bytes) -> None:
+# sounddevice's rec(), play() and wait() share one stream for the whole process: a second call stops the
+# first (a recording ends early, filled with zeros) and calls from two threads can crash PortAudio. Each
+# recording and each playback here has a stream of its own; opening and closing them take turns.
+_streams = threading.Lock()
+CHUNK_S = 0.1  # a stop is noticed within this many seconds
+
+
+def record_pcm(frames: int, rate: int, device: str | int | None, stop: threading.Event) -> Any:
+    """`frames` int16 samples from the microphone (fewer if `stop` is set first), on a stream of its own."""
+    np = voice_import("numpy")
+    sd = voice_import("sounddevice")
+    with _streams:
+        stream = sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device)
+        stream.start()
+    chunks = []
+    try:
+        left, step = frames, max(1, int(rate * CHUNK_S))
+        while left > 0 and not stop.is_set():
+            data, _overflowed = stream.read(min(step, left))
+            chunks.append(np.asarray(data).reshape(-1).copy())
+            left -= len(chunks[-1])
+    finally:
+        with _streams:
+            stream.close()
+    return np.concatenate(chunks) if chunks else np.zeros(0, np.int16)
+
+
+def play_wav(data: bytes, stop: threading.Event) -> None:
+    """Plays mono 16-bit WAV bytes to the end (or until `stop` is set), on a stream of its own."""
     np = voice_import("numpy")
     sd = voice_import("sounddevice")
     pcm, rate = pcm_from_wav(data)
-    sd.play(pcm.astype(np.float32) / 32768.0, rate, blocking=True)
+    samples = pcm.astype(np.float32) / 32768.0
+    with _streams:
+        stream = sd.OutputStream(samplerate=rate, channels=1, dtype="float32")
+        stream.start()
+    try:
+        step = max(1, int(rate * CHUNK_S))
+        for start in range(0, len(samples), step):
+            if stop.is_set():
+                break
+            stream.write(samples[start : start + step].reshape(-1, 1))
+    finally:
+        with _streams:
+            if not stop.is_set():
+                stream.stop()  # lets the last buffers play
+            stream.close()
 
 
 def speech_segments(
