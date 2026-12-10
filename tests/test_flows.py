@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 import uvicorn
-
-from voice_nodes import NODES
 from wirefly.registry import default_registry
 from wirefly.server import create_app
+
+from voice_nodes import NODES
 
 PROJECT = Path(__file__).resolve().parent.parent / "examples" / "tests"
 TIMEOUT = 180.0  # seconds: the first run downloads Whisper tiny
@@ -38,12 +38,15 @@ def _missing() -> str | None:
 
         sd.query_devices(kind="input")
         sd.query_devices(kind="output")
-    except Exception as exc:  # no PortAudio, or no device
+    except Exception as exc:  # noqa: BLE001 — no PortAudio, or no device, whatever the error
         return f"needs a microphone and a speaker ({exc})"
     return None
 
 
-pytestmark = [pytest.mark.audio, pytest.mark.skipif(_missing() is not None, reason=str(_missing()))]
+pytestmark = [
+    pytest.mark.audio,
+    pytest.mark.skipif(_missing() is not None, reason=str(_missing())),
+]
 
 
 async def test_every_check_of_the_test_flows_passes(tmp_path: Path) -> None:

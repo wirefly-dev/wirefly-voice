@@ -157,13 +157,21 @@ class WhisperWake:
 
     def _free(self, samples: Any, language: str | None) -> tuple[str, str]:
         segments, info = self.model.transcribe(
-            samples, language=language or None, beam_size=1, without_timestamps=True, condition_on_previous_text=False
+            samples,
+            language=language or None,
+            beam_size=1,
+            without_timestamps=True,
+            condition_on_previous_text=False,
         )
         return "".join(segment.text for segment in segments).strip(), info.language
 
     def transcribe(self, samples: Any, prefix: str | None) -> tuple[str, str]:
         segments, info = self.model.transcribe(
-            samples, language=self.language or None, prefix=prefix, without_timestamps=True, condition_on_previous_text=False
+            samples,
+            language=self.language or None,
+            prefix=prefix,
+            without_timestamps=True,
+            condition_on_previous_text=False,
         )
         return "".join(segment.text for segment in segments).strip(), info.language
 
@@ -252,7 +260,9 @@ class Detector:
             return []
         samples = self._np.concatenate(chunks)
         start = self._start / RATE
-        end = (self._start + CHUNK * (len(chunks) - self._silent)) / RATE  # the end of the speech, not of the silence after
+        end = (
+            self._start + CHUNK * (len(chunks) - self._silent)
+        ) / RATE  # the end of the speech, not of the silence after
 
         if self.waiting is not None and start - self.waiting["end"] <= self.timeout:
             text, language = self._ears.transcribe(samples, None)
@@ -266,7 +276,14 @@ class Detector:
             self.missed = heard.score
             return []
         text, language = self._ears.transcribe(samples, heard.said)
-        fields = {"payload": heard.wake, "wake": heard.wake, "text": text, "score": heard.score, "language": language, "at": round(start, 2)}
+        fields = {
+            "payload": heard.wake,
+            "wake": heard.wake,
+            "text": text,
+            "score": heard.score,
+            "language": language,
+            "at": round(start, 2),
+        }
         events: list[Event] = [(WAKE, fields)]
         if self.command:
             self.waiting = {**fields, "end": end}

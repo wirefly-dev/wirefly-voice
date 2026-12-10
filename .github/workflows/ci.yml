@@ -52,6 +52,9 @@ jobs:
       - name: Install
         working-directory: pack
         run: uv sync
+      - name: Lint
+        working-directory: pack
+        run: uv run ruff check . && uv run ruff format --check .
       - name: Pack checks (as Manage palette, on the commit)
         working-directory: pack
         run: uv run wirefly pack check --head

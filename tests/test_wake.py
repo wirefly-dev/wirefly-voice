@@ -10,13 +10,23 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-import voice_nodes  # noqa: E402
-from test_voice_nodes import FakeSoundDevice  # noqa: E402
-from voice_nodes import WakeWord  # noqa: E402
-from wirefly.testing import NodeHarness  # noqa: E402
-from wirefly_voice import wake  # noqa: E402
-from wirefly_voice.audio import wav_bytes  # noqa: E402
-from wirefly_voice.wake import CHUNK, COMMAND, END_SILENCE, MAX_UTTERANCE, PRE_ROLL, RATE, WAKE, Heard  # noqa: E402
+from test_voice_nodes import FakeSoundDevice
+from wirefly.testing import NodeHarness
+
+import voice_nodes
+from voice_nodes import WakeWord
+from wirefly_voice import wake
+from wirefly_voice.audio import wav_bytes
+from wirefly_voice.wake import (
+    CHUNK,
+    COMMAND,
+    END_SILENCE,
+    MAX_UTTERANCE,
+    PRE_ROLL,
+    RATE,
+    WAKE,
+    Heard,
+)
 
 # Pretend speech: each utterance is a constant level, and the level says what was said.
 SAID = {
@@ -24,7 +34,10 @@ SAID = {
     0.35: ("Ok Wirefly.", Heard("ok wirefly", "Ok wirefly", 0.7)),
     0.40: ("Ferme les volets.", Heard("ok wirefly", "ok wirefly", 0.2)),
     0.45: ("Hey maison, quelle heure est-il ?", Heard("hey maison", "Hey maison", 0.9)),
-    0.50: ("", Heard("ok wirefly", "ok wirefly", 0.1)),  # a noise the VAD took for speech
+    0.50: (
+        "",
+        Heard("ok wirefly", "ok wirefly", 0.1),
+    ),  # a noise the VAD took for speech
 }
 
 
@@ -72,13 +85,24 @@ def run(d: wake.Detector, samples: np.ndarray) -> list[tuple[int, dict]]:
 # ------------------------------------------------------------------------- words
 
 
-@pytest.mark.parametrize(("text", "expected"), [("Ok, Wirefly !", "okwirefly"), ("Hé Maison", "hemaison"), ("Wi-Fi fly", "wififly"), ("…", "")])
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Ok, Wirefly !", "okwirefly"),
+        ("Hé Maison", "hemaison"),
+        ("Wi-Fi fly", "wififly"),
+        ("…", ""),
+    ],
+)
 def test_normalize(text: str, expected: str) -> None:
     assert wake.normalize(text) == expected
 
 
 def test_wake_words_setting() -> None:
-    assert wake.parse_wake_words(" ok wirefly, hey maison ,, ") == ["ok wirefly", "hey maison"]
+    assert wake.parse_wake_words(" ok wirefly, hey maison ,, ") == [
+        "ok wirefly",
+        "hey maison",
+    ]
     with pytest.raises(ValueError, match="at least one wake word"):
         wake.parse_wake_words(" , !")
 
@@ -89,7 +113,11 @@ def test_wake_words_setting() -> None:
         ("Ok wirefly, allume la lumière.", "Ok wirefly", "allume la lumière"),
         ("ok wire-fly ferme les volets", "ok wirefly", "ferme les volets"),
         ("Ok Wirefly !", "Ok wirefly", ""),
-        ("Ok, why fly? Turn on the light.", "ok wirefly", "Turn on the light"),  # spelled another way
+        (
+            "Ok, why fly? Turn on the light.",
+            "ok wirefly",
+            "Turn on the light",
+        ),  # spelled another way
         ("", "ok wirefly", ""),
     ],
 )
@@ -107,18 +135,37 @@ def test_wake_word_and_command_in_one_breath() -> None:
     (_, woke), (_, command) = events
     said = "Ok wirefly, allume la lumière."
     at = pytest.approx(0.5 - PRE_ROLL * CHUNK / RATE, abs=0.1)
-    assert woke == {"payload": "ok wirefly", "wake": "ok wirefly", "text": said, "score": 0.8, "language": "fr", "at": at}
-    assert command == {"payload": "allume la lumière", "command": "allume la lumière", "wake": "ok wirefly", "text": said, "language": "fr"}
+    assert woke == {
+        "payload": "ok wirefly",
+        "wake": "ok wirefly",
+        "text": said,
+        "score": 0.8,
+        "language": "fr",
+        "at": at,
+    }
+    assert command == {
+        "payload": "allume la lumière",
+        "command": "allume la lumière",
+        "wake": "ok wirefly",
+        "text": said,
+        "language": "fr",
+    }
     assert ears.transcribed == [(0.30, "Ok wirefly")]  # with the wake word as its forced beginning
 
 
 def test_the_command_after_a_pause() -> None:
     d, ears = detector(timeout=3)
     events = run(d, audio((0.35, 1), (0, 2), (0.40, 1.2), (0, 1)))
-    assert [(o, f["payload"]) for o, f in events] == [(WAKE, "ok wirefly"), (COMMAND, "Ferme les volets")]
+    assert [(o, f["payload"]) for o, f in events] == [
+        (WAKE, "ok wirefly"),
+        (COMMAND, "Ferme les volets"),
+    ]
     assert events[1][1]["text"] == "Ferme les volets."
     assert ears.scored == [0.35]  # the command is not searched for a wake word
-    assert ears.transcribed == [(0.35, "Ok wirefly"), (0.40, None)]  # nor spelled like one
+    assert ears.transcribed == [
+        (0.35, "Ok wirefly"),
+        (0.40, None),
+    ]  # nor spelled like one
 
 
 def test_nothing_said_in_time_is_an_empty_command() -> None:
@@ -134,7 +181,10 @@ def test_nothing_said_in_time_is_an_empty_command() -> None:
 def test_a_command_started_in_time_is_waited_for() -> None:
     d, _ = detector(timeout=1)
     events = run(d, audio((0.35, 1), (0, 0.9), (0.40, 3), (0, 1)))  # it starts in time and ends long after
-    assert [(o, f["payload"]) for o, f in events] == [(WAKE, "ok wirefly"), (COMMAND, "Ferme les volets")]
+    assert [(o, f["payload"]) for o, f in events] == [
+        (WAKE, "ok wirefly"),
+        (COMMAND, "Ferme les volets"),
+    ]
 
 
 def test_a_sentence_without_the_wake_word_sends_nothing() -> None:
@@ -161,7 +211,10 @@ def test_without_a_command() -> None:
 def test_several_wake_words() -> None:
     d, _ = detector()
     events = run(d, audio((0.45, 1.5), (0, 1)))
-    assert [(o, f["payload"]) for o, f in events] == [(WAKE, "hey maison"), (COMMAND, "quelle heure est-il")]
+    assert [(o, f["payload"]) for o, f in events] == [
+        (WAKE, "hey maison"),
+        (COMMAND, "quelle heure est-il"),
+    ]
 
 
 def test_clicks_are_not_utterances() -> None:
@@ -174,14 +227,20 @@ def test_clicks_are_not_utterances() -> None:
 def test_a_noise_while_waiting_keeps_waiting() -> None:
     d, _ = detector(timeout=3)
     events = run(d, audio((0.35, 1), (0, 1), (0.50, 0.5), (0, 0.7), (0.40, 1), (0, 1)))
-    assert [(o, f["payload"]) for o, f in events] == [(WAKE, "ok wirefly"), (COMMAND, "Ferme les volets")]
+    assert [(o, f["payload"]) for o, f in events] == [
+        (WAKE, "ok wirefly"),
+        (COMMAND, "Ferme les volets"),
+    ]
 
 
 def test_the_end_of_the_audio_ends_the_utterance_and_the_wait() -> None:
     d, _ = detector()
     events = d.feed(audio((0.35, 1)))  # still speaking
     assert events == [] and d.speaking
-    assert [(o, f["payload"]) for o, f in d.finish()] == [(WAKE, "ok wirefly"), (COMMAND, "")]
+    assert [(o, f["payload"]) for o, f in d.finish()] == [
+        (WAKE, "ok wirefly"),
+        (COMMAND, ""),
+    ]
 
 
 def test_any_chunk_size_gives_the_same_events() -> None:
@@ -230,10 +289,20 @@ def wav(*parts: tuple[float, float]) -> bytes:
 
 
 def test_wake_word_metadata() -> None:
-    assert (WakeWord.type, WakeWord.outputs, WakeWord.output_labels) == ("voice-wake-word", 2, ["wake", "command"])
+    assert (WakeWord.type, WakeWord.outputs, WakeWord.output_labels) == (
+        "voice-wake-word",
+        2,
+        ["wake", "command"],
+    )
     assert WakeWord in voice_nodes.NODES
     config = WakeWord.Config()
-    assert (config.wake_words, config.command, config.model, config.match, config.listen) == ("ok wirefly", True, "base", 0.5, True)
+    assert (
+        config.wake_words,
+        config.command,
+        config.model,
+        config.match,
+        config.listen,
+    ) == ("ok wirefly", True, "base", 0.5, True)
 
 
 async def test_no_wake_word_fails_the_deploy() -> None:
@@ -247,7 +316,10 @@ async def test_a_recording_is_searched(ears: Ears) -> None:
     await h.start()
     assert h.status == {"color": "grey", "text": "not listening"}
     await h.input({"payload": wav((0, 0.5), (0.30, 1.5), (0, 1)), "topic": "kitchen"})
-    assert [(o, m["payload"], m["topic"]) for o, m in h.sent] == [(WAKE, "ok wirefly", "kitchen"), (COMMAND, "allume la lumière", "kitchen")]
+    assert [(o, m["payload"], m["topic"]) for o, m in h.sent] == [
+        (WAKE, "ok wirefly", "kitchen"),
+        (COMMAND, "allume la lumière", "kitchen"),
+    ]
     assert h.status == {"color": "green", "text": "command: allume la lumière"}
     await h.stop()
 
@@ -257,7 +329,10 @@ async def test_a_recording_without_the_wake_word(ears: Ears) -> None:
     await h.start()
     await h.input({"payload": wav((0.40, 1), (0, 1))})
     assert h.sent == []
-    assert h.status == {"color": "grey", "text": "no wake word in the recording (best score 0.2)"}
+    assert h.status == {
+        "color": "grey",
+        "text": "no wake word in the recording (best score 0.2)",
+    }
     await h.stop()
 
 
@@ -292,7 +367,12 @@ async def test_start_and_stop_the_microphone(ears: Ears, sd: FakeSoundDevice) ->
     await h.input({"payload": " Start "})
     await wait_for(lambda: h.sent)
     [stream] = sd.inputs
-    assert (stream["samplerate"], stream["channels"], stream["dtype"], stream["device"]) == (RATE, 1, "int16", 2)
+    assert (
+        stream["samplerate"],
+        stream["channels"],
+        stream["dtype"],
+        stream["device"],
+    ) == (RATE, 1, "int16", 2)
     assert h.sent[0][0] == WAKE and h.sent[0][1]["payload"] == "ok wirefly" and "_msgid" in h.sent[0][1]
     await h.input({"payload": "start"})  # already listening: one microphone
     await h.input({"payload": "stop"})
@@ -325,8 +405,9 @@ async def test_a_microphone_that_fails_shows_it(ears: Ears, sd: FakeSoundDevice)
     await h.stop()
 
 
-
-async def test_a_model_that_does_not_load_can_be_started_again(ears: Ears, sd: FakeSoundDevice, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_model_that_does_not_load_can_be_started_again(
+    ears: Ears, sd: FakeSoundDevice, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def offline(self: WakeWord) -> None:
         raise RuntimeError("cannot download the model")
 
@@ -341,6 +422,7 @@ async def test_a_model_that_does_not_load_can_be_started_again(ears: Ears, sd: F
     await wait_for(lambda: h.sent)
     await h.stop()
 
+
 # ---------------------------------------------------------------- Whisper for real
 
 
@@ -354,11 +436,22 @@ async def test_wake_word_for_real() -> None:
     voice = piper.load(piper.download("en_US-ljspeech-medium"))
 
     def say(text: str) -> np.ndarray:
-        pcm, rate = pcm_from_wav(piper.synthesize(voice, text, 175))
+        pcm, _rate = pcm_from_wav(piper.synthesize(voice, text, 175))
         return pcm
 
     pause = np.zeros(22050, np.int16)
-    recording = wav_bytes(np.concatenate([pause, say("Hey Wirefly, turn on the kitchen light."), pause, say("The wire is too short."), pause]), 22050)
+    recording = wav_bytes(
+        np.concatenate(
+            [
+                pause,
+                say("Hey Wirefly, turn on the kitchen light."),
+                pause,
+                say("The wire is too short."),
+                pause,
+            ]
+        ),
+        22050,
+    )
     h = NodeHarness(WakeWord, {"wake_words": "hey wirefly", "language": "en", "listen": False})
     await h.start()
     await h.input({"payload": recording})

@@ -25,7 +25,9 @@ import httpx
 from wirefly_voice.audio import voice_import
 
 BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
-NAME_RE = re.compile(r"^(?P<family>[a-z]{2,3})_(?P<region>[A-Z]{2})-(?P<name>[^-/\\]+)-(?P<quality>x_low|low|medium|high)$")
+NAME_RE = re.compile(
+    r"^(?P<family>[a-z]{2,3})_(?P<region>[A-Z]{2})-(?P<name>[^-/\\]+)-(?P<quality>x_low|low|medium|high)$"
+)
 NATURAL_RATE = 175  # words per minute that leave a voice at its own pace (the node's default rate)
 
 # key: (licence, what it sounds like)
@@ -35,16 +37,25 @@ VOICES: dict[str, tuple[str, str]] = {
     "fr_FR-tom-medium": ("AGPL-3.0", "French, male"),
     "fr_FR-mls-medium": ("CC-BY-4.0", "French, many speakers (the first)"),
     "en_US-ljspeech-medium": ("public domain", "US English, female"),
-    "en_US-ljspeech-high": ("public domain", "US English, female, high quality (114 MB)"),
+    "en_US-ljspeech-high": (
+        "public domain",
+        "US English, female, high quality (114 MB)",
+    ),
     "en_US-joe-medium": ("CC0-1.0", "US English, male"),
     "en_US-kristin-medium": ("public domain", "US English, female"),
     "en_US-john-medium": ("public domain", "US English, male"),
     "en_US-norman-medium": ("public domain", "US English, male"),
     "en_US-kathleen-medium": ("CC0-1.0", "US English, female"),
     "en_US-sam-medium": ("Apache-2.0", "US English"),
-    "en_GB-cori-high": ("public domain", "British English, female, high quality (114 MB)"),
+    "en_GB-cori-high": (
+        "public domain",
+        "British English, female, high quality (114 MB)",
+    ),
     "en_GB-alba-medium": ("CC-BY-4.0", "British English (Scottish), female"),
-    "en_GB-northern_english_male-medium": ("CC-BY-SA-4.0", "British English (northern), male"),
+    "en_GB-northern_english_male-medium": (
+        "CC-BY-SA-4.0",
+        "British English (northern), male",
+    ),
     "de_DE-thorsten-medium": ("CC0-1.0", "German, male"),
     "de_DE-kerstin-medium": ("CC0-1.0", "German, female"),
     "es_ES-davefx-medium": ("CC0-1.0", "Spanish (Spain), male"),
@@ -114,7 +125,9 @@ def model_path(voice: str) -> Path:
             raise FileNotFoundError(f"Piper voice file not found: {path}")
         return path
     if not NAME_RE.match(voice):
-        raise ValueError(f"{voice!r} is not a Piper voice: give a name like fr_FR-siwis-medium, or the path of a .onnx file")
+        raise ValueError(
+            f"{voice!r} is not a Piper voice: give a name like fr_FR-siwis-medium, or the path of a .onnx file"
+        )
     return cache_dir() / f"{voice}.onnx"
 
 
@@ -136,7 +149,9 @@ def _fetch(client: httpx.Client, url: str, path: Path) -> None:
     try:
         with client.stream("GET", url) as response:
             if response.status_code == 404:
-                raise ValueError(f"no Piper voice {path.name.split('.onnx')[0]!r} in the catalogue (rhasspy/piper-voices)")
+                raise ValueError(
+                    f"no Piper voice {path.name.split('.onnx')[0]!r} in the catalogue (rhasspy/piper-voices)"
+                )
             response.raise_for_status()
             expected = int(response.headers.get("Content-Length") or 0)
             with part.open("wb") as out:

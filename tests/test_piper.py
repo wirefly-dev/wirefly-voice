@@ -22,7 +22,11 @@ from wirefly_voice import piper
 @pytest.mark.parametrize(
     "voice, language, expected",
     [
-        ("fr_FR-tom-medium", "en", "fr_FR-tom-medium"),  # a voice wins over the language
+        (
+            "fr_FR-tom-medium",
+            "en",
+            "fr_FR-tom-medium",
+        ),  # a voice wins over the language
         ("  fr_FR-tom-medium ", "", "fr_FR-tom-medium"),
         ("", "", "en_US-ljspeech-medium"),
         ("", "fr", "fr_FR-siwis-medium"),
@@ -76,11 +80,14 @@ def test_model_path_in_the_cache(cache: Path) -> None:
     assert not piper.is_downloaded("fr_FR-siwis-medium")
 
 
-@pytest.mark.parametrize("platform, env, expected", [
-    ("linux", {"XDG_CACHE_HOME": "/xdg"}, "/xdg/wirefly-voice/piper"),
-    ("darwin", {}, "~/Library/Caches/wirefly-voice/piper"),
-    ("win32", {"LOCALAPPDATA": "C:/Local"}, "C:/Local/wirefly-voice/piper"),
-])
+@pytest.mark.parametrize(
+    "platform, env, expected",
+    [
+        ("linux", {"XDG_CACHE_HOME": "/xdg"}, "/xdg/wirefly-voice/piper"),
+        ("darwin", {}, "~/Library/Caches/wirefly-voice/piper"),
+        ("win32", {"LOCALAPPDATA": "C:/Local"}, "C:/Local/wirefly-voice/piper"),
+    ],
+)
 def test_cache_dir(monkeypatch: pytest.MonkeyPatch, platform: str, env: dict, expected: str) -> None:
     monkeypatch.delenv("WIREFLY_VOICE_CACHE", raising=False)
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
@@ -99,17 +106,33 @@ def test_a_voice_file_of_your_own(tmp_path: Path) -> None:
         piper.model_path(str(tmp_path / "missing.onnx"))
 
 
-@pytest.mark.parametrize("name", ["en", "fr_FR-siwis", "fr-siwis-medium", "fr_FR-../../x-medium", "fr_FR-a/b-medium", "fr_FR-siwis-best"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "en",
+        "fr_FR-siwis",
+        "fr-siwis-medium",
+        "fr_FR-../../x-medium",
+        "fr_FR-a/b-medium",
+        "fr_FR-siwis-best",
+    ],
+)
 def test_names_that_are_not_voices(cache: Path, name: str) -> None:
     with pytest.raises(ValueError, match="is not a Piper voice"):
         piper.model_path(name)
 
 
-@pytest.mark.parametrize("voice, url", [
-    ("fr_FR-siwis-medium", "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"),
-    ("en_GB-northern_english_male-medium", "en/en_GB/northern_english_male/medium/en_GB-northern_english_male-medium.onnx"),
-    ("pt_PT-tugão-medium", "pt/pt_PT/tugão/medium/pt_PT-tugão-medium.onnx"),
-])
+@pytest.mark.parametrize(
+    "voice, url",
+    [
+        ("fr_FR-siwis-medium", "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"),
+        (
+            "en_GB-northern_english_male-medium",
+            "en/en_GB/northern_english_male/medium/en_GB-northern_english_male-medium.onnx",
+        ),
+        ("pt_PT-tugão-medium", "pt/pt_PT/tugão/medium/pt_PT-tugão-medium.onnx"),
+    ],
+)
 def test_catalogue_url(voice: str, url: str) -> None:
     assert piper._url(voice, ".onnx") == f"{piper.BASE_URL}/{url}"
 
@@ -143,7 +166,10 @@ def test_download_once(cache: Path) -> None:
     assert piper.is_downloaded(VOICE)
     piper.download(VOICE, client=catalogue(FILES, seen))
     assert seen == [f"{VOICE}.onnx.json", f"{VOICE}.onnx"]  # not again
-    assert sorted(p.name for p in cache.iterdir()) == [f"{VOICE}.onnx", f"{VOICE}.onnx.json"]
+    assert sorted(p.name for p in cache.iterdir()) == [
+        f"{VOICE}.onnx",
+        f"{VOICE}.onnx.json",
+    ]
 
 
 def test_download_of_a_voice_not_in_the_catalogue(cache: Path) -> None:
@@ -194,15 +220,30 @@ class FakePiper:
         return b"RIFF" + text.encode()
 
 
-async def test_piper_is_the_default_and_downloads_the_voice_first(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_piper_is_the_default_and_downloads_the_voice_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake = FakePiper(monkeypatch)
     h = NodeHarness(TextToSpeech, {"mode": "bytes", "language": "fr"})
     statuses: list[str] = []
     monkeypatch.setattr(h.node, "status", lambda color, text: statuses.append(text))
     await h.start()
     await h.input({"payload": "Bonjour", "topic": "t"})
-    assert fake.calls == [("download", "fr_FR-siwis-medium"), ("say", "fr_FR-siwis-medium.onnx", "Bonjour", 175)]
-    assert h.sent == [(0, {"payload": b"RIFFBonjour", "mime": "audio/wav", "topic": "t", "voice": "fr_FR-siwis-medium"})]
+    assert fake.calls == [
+        ("download", "fr_FR-siwis-medium"),
+        ("say", "fr_FR-siwis-medium.onnx", "Bonjour", 175),
+    ]
+    assert h.sent == [
+        (
+            0,
+            {
+                "payload": b"RIFFBonjour",
+                "mime": "audio/wav",
+                "topic": "t",
+                "voice": "fr_FR-siwis-medium",
+            },
+        )
+    ]
     assert "downloading the voice fr_FR-siwis-medium" in statuses and statuses[-1] == "7 characters"
     await h.input({"payload": "Encore"})
     assert [c[0] for c in fake.calls] == ["download", "say", "say"]  # downloaded once
@@ -211,16 +252,24 @@ async def test_piper_is_the_default_and_downloads_the_voice_first(monkeypatch: p
 
 async def test_piper_voice_and_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = FakePiper(monkeypatch, downloaded=True)
-    h = NodeHarness(TextToSpeech, {"mode": "bytes", "voice": "fr_FR-tom-medium", "language": "en", "rate": 350})
+    h = NodeHarness(
+        TextToSpeech,
+        {"mode": "bytes", "voice": "fr_FR-tom-medium", "language": "en", "rate": 350},
+    )
     await h.start()
     await h.input({"payload": "Salut"})
     await h.input({"payload": "Hello", "voice": "en_GB-cori-high"})  # msg.voice for this message
-    assert fake.calls == [("say", "fr_FR-tom-medium.onnx", "Salut", 350), ("say", "en_GB-cori-high.onnx", "Hello", 350)]
+    assert fake.calls == [
+        ("say", "fr_FR-tom-medium.onnx", "Salut", 350),
+        ("say", "en_GB-cori-high.onnx", "Hello", 350),
+    ]
     assert [m["voice"] for _, m in h.sent] == ["fr_FR-tom-medium", "en_GB-cori-high"]
     await h.stop()
 
 
-async def test_piper_refuses_a_name_that_is_no_voice_before_downloading(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_piper_refuses_a_name_that_is_no_voice_before_downloading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake = FakePiper(monkeypatch)
     h = NodeHarness(TextToSpeech, {"mode": "bytes", "voice": "Thomas"})  # a macOS voice name
     await h.start()
@@ -239,7 +288,9 @@ async def test_piper_unknown_language(monkeypatch: pytest.MonkeyPatch) -> None:
     await h.stop()
 
 
-async def test_msg_voice_on_the_system_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_msg_voice_on_the_system_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     seen: list[tuple] = []
 
     async def fake_run(*cmd: str, **_: object):
@@ -248,7 +299,11 @@ async def test_msg_voice_on_the_system_provider(monkeypatch: pytest.MonkeyPatch)
         return 0, b"", b""
 
     monkeypatch.setattr(voice_nodes.local_tts_command.__globals__["sys"], "platform", "linux")
-    monkeypatch.setattr(voice_nodes.local_tts_command.__globals__["shutil"], "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(
+        voice_nodes.local_tts_command.__globals__["shutil"],
+        "which",
+        lambda name: f"/usr/bin/{name}",
+    )
     monkeypatch.setattr(voice_nodes, "run", fake_run)
     h = NodeHarness(TextToSpeech, {"provider": "system", "mode": "bytes"})
     await h.start()
@@ -272,7 +327,12 @@ def test_piper_speaks_for_real() -> None:
 
     def info(data: bytes) -> tuple[int, int, int, float]:
         with wave.open(io.BytesIO(data), "rb") as w:
-            return w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes() / w.getframerate()
+            return (
+                w.getnchannels(),
+                w.getsampwidth(),
+                w.getframerate(),
+                w.getnframes() / w.getframerate(),
+            )
 
     text = "Bonjour tout le monde, il fait beau aujourd'hui."
     channels, width, rate, normal = info(piper.synthesize(voice, text, 175))

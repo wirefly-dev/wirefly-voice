@@ -9,12 +9,17 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from wirefly.registry import default_registry
 from wirefly.server import create_app
 
 REPO = Path(__file__).resolve().parent.parent
-TYPES = {"voice-microphone", "voice-speech-to-text", "voice-text-to-speech", "voice-activity", "voice-wake-word"}
+TYPES = {
+    "voice-microphone",
+    "voice-speech-to-text",
+    "voice-text-to-speech",
+    "voice-activity",
+    "voice-wake-word",
+}
 
 pytestmark = [
     pytest.mark.network,
@@ -31,7 +36,13 @@ def as_on_a_server(monkeypatch):
 
 
 def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
     project = tmp_path / "project"
     project.mkdir()
     before = list(sys.path)
@@ -43,12 +54,28 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert p["commit"] == head
             assert p["ok"], [c for c in p["checks"] if c["state"] == "error"]
             assert p["name"] == "voice" and p["manifest"]["pack"]["title"] == "Voice"
-            assert p["requirements"] == ["faster-whisper>=1.1", "numpy>=2", "piper-tts>=1.9", "sounddevice>=0.5"]
+            assert p["requirements"] == [
+                "faster-whisper>=1.1",
+                "numpy>=2",
+                "piper-tts>=1.9",
+                "sounddevice>=0.5",
+            ]
             assert p["package"] == "wirefly_voice"
             assert sorted(f["file"] for f in p["files"]) == ["voice_nodes.py"]
             states = {c["id"]: c["state"] for c in p["checks"]}
             assert [k for k, v in states.items() if v not in ("ok", "warning")] == []
-            assert {"manifest", "name", "wirefly", "platform", "links", "nodes", "package", "requires", "examples", "tests"} <= set(states)
+            assert {
+                "manifest",
+                "name",
+                "wirefly",
+                "platform",
+                "links",
+                "nodes",
+                "package",
+                "requires",
+                "examples",
+                "tests",
+            } <= set(states)
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}
             assert TYPES <= set(types)

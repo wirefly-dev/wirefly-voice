@@ -8,6 +8,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "ruff>=0.17,<0.18",
     "wirefly",
     "faster-whisper>=1.1",
     "numpy>=2",
@@ -32,3 +33,16 @@ markers = [
     "network: needs PyPI (skipped with WIREFLY_OFFLINE=1)",
     "audio: needs a microphone, a speaker and espeak-ng (skipped with WIREFLY_NO_AUDIO=1)",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint.per-file-ignores]
+# Function node code of the example and test flows: Wirefly gives it msg, node, context, flow, global_, env
+# and send, and a check catches whatever the node under test raised
+"examples/**/*.py" = ["F821", "BLE001"]
+
+[tool.ruff.format]
+# Wirefly writes those files itself when it saves the project: its layout, not ruff's
+exclude = ["examples/**"]

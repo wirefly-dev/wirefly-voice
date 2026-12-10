@@ -20,7 +20,8 @@ def verdict(msgs):
 
     def recorded(m, rate, seconds):
         ch, width, r, n = wav_info(m["payload"])
-        raw = wave.open(io.BytesIO(m["payload"]), "rb").readframes(n)
+        with wave.open(io.BytesIO(m["payload"]), "rb") as w:
+            raw = w.readframes(n)
         tail = struct.unpack(f"<{len(raw) // 2}h", raw)[-n // 4:]  # a cut recording ends in digital zeros
         ok = (ch, width, r) == (1, 2, rate) and abs(n - rate * seconds) <= rate * 0.01 and any(tail)
         return ok, (ch, width, r, n, "sound at the end" if any(tail) else "zeros at the end")

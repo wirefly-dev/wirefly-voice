@@ -11,11 +11,18 @@ from pathlib import Path
 import httpx
 import pytest
 from pydantic import ValidationError
+from wirefly.testing import NodeHarness
 
 import voice_nodes
-from wirefly.testing import NodeHarness
+from voice_nodes import (
+    NODES,
+    Microphone,
+    SpeechToText,
+    TextToSpeech,
+    VoiceActivity,
+    WakeWord,
+)
 from wirefly_voice import audio
-from voice_nodes import NODES, Microphone, SpeechToText, TextToSpeech, VoiceActivity, WakeWord
 
 CLASSES = [Microphone, SpeechToText, TextToSpeech, VoiceActivity, WakeWord]
 RATE = 16000
@@ -36,7 +43,8 @@ def ms(n: int) -> int:
 
 
 needs_numpy = pytest.mark.skipif(
-    __import__("importlib.util").util.find_spec("numpy") is None, reason="needs the voice extra"
+    __import__("importlib.util").util.find_spec("numpy") is None,
+    reason="needs the voice extra",
 )
 
 
@@ -48,7 +56,11 @@ def mock_http(monkeypatch: pytest.MonkeyPatch, handler) -> list[httpx.Request]:
         return handler(request)
 
     real = httpx.AsyncClient
-    monkeypatch.setattr(voice_nodes.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(record), **kw))
+    monkeypatch.setattr(
+        voice_nodes.httpx,
+        "AsyncClient",
+        lambda **kw: real(transport=httpx.MockTransport(record), **kw),
+    )
     return seen
 
 
@@ -70,7 +82,10 @@ def test_api_keys_are_secrets() -> None:
         assert cls.Config.model_json_schema()["properties"]["api_key"]["format"] == "password"
 
 
-@pytest.mark.parametrize(("field", "value"), [("duration", 0), ("duration", 3601), ("duration", "soon"), ("sample_rate", 8000)])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("duration", 0), ("duration", 3601), ("duration", "soon"), ("sample_rate", 8000)],
+)
 def test_microphone_config_bounds(field: str, value: object) -> None:
     with pytest.raises(ValidationError):
         Microphone.Config.model_validate({field: value})
@@ -124,11 +139,17 @@ async def test_voice_activity_short_pause_keeps_one_segment() -> None:
 @needs_numpy
 async def test_voice_activity_long_pause_splits_and_drops_clicks() -> None:
     samples = [20000] * ms(300) + [0] * ms(600) + [20000] * ms(30) + [0] * ms(600) + [20000] * ms(300)
-    h = NodeHarness(VoiceActivity, {"min_silence_ms": 300, "min_speech_ms": 200, "emit_segment": False})
+    h = NodeHarness(
+        VoiceActivity,
+        {"min_silence_ms": 300, "min_speech_ms": 200, "emit_segment": False},
+    )
     payload = wav_bytes(samples)
     await h.start()
     await h.input({"payload": payload})
-    assert [(msg["start_ms"], msg["segment_ms"]) for _, msg in h.sent] == [(0, 300), (1530, 300)]
+    assert [(msg["start_ms"], msg["segment_ms"]) for _, msg in h.sent] == [
+        (0, 300),
+        (1530, 300),
+    ]
     assert all(msg["payload"] == payload and "mime" not in msg for _, msg in h.sent)
     await h.stop()
 
@@ -238,7 +259,12 @@ async def test_microphone_device(sd: FakeSoundDevice, device: str, expected: obj
     [(port, msg)] = h.sent
     pcm, rate = audio.pcm_from_wav(msg["payload"])
     assert port == 0 and rate == RATE and len(pcm) == ms(500) and set(pcm.tolist()) == {7}
-    assert {k: msg[k] for k in ("mime", "duration", "sample_rate", "topic")} == {"mime": "audio/wav", "duration": 0.5, "sample_rate": RATE, "topic": "t"}
+    assert {k: msg[k] for k in ("mime", "duration", "sample_rate", "topic")} == {
+        "mime": "audio/wav",
+        "duration": 0.5,
+        "sample_rate": RATE,
+        "topic": "t",
+    }
     await h.stop()
 
 
@@ -253,7 +279,9 @@ async def test_microphone_48k(sd: FakeSoundDevice) -> None:
 
 
 @needs_numpy
-async def test_two_microphones_record_at_once_on_streams_of_their_own(sd: FakeSoundDevice) -> None:
+async def test_two_microphones_record_at_once_on_streams_of_their_own(
+    sd: FakeSoundDevice,
+) -> None:
     """sounddevice's rec() would stop the first recording when the second starts (zeros, no error)."""
     import asyncio
 
@@ -269,7 +297,9 @@ async def test_two_microphones_record_at_once_on_streams_of_their_own(sd: FakeSo
 
 
 @needs_numpy
-async def test_microphone_stop_cuts_the_recording_and_sends_nothing(sd: FakeSoundDevice) -> None:
+async def test_microphone_stop_cuts_the_recording_and_sends_nothing(
+    sd: FakeSoundDevice,
+) -> None:
     import asyncio
 
     h = NodeHarness(Microphone, {"duration": 60})
@@ -290,7 +320,11 @@ async def test_microphone_without_portaudio(monkeypatch: pytest.MonkeyPatch) -> 
     def broken(name: str) -> object:
         raise RuntimeError("sounddevice cannot load: PortAudio library not found (install PortAudio)")
 
-    monkeypatch.setattr(audio, "voice_import", lambda name: broken(name) if name == "sounddevice" else __import__(name))
+    monkeypatch.setattr(
+        audio,
+        "voice_import",
+        lambda name: broken(name) if name == "sounddevice" else __import__(name),
+    )
     h = NodeHarness(Microphone, {"duration": 0.1})
     await h.start()
     with pytest.raises(RuntimeError, match="install PortAudio"):
@@ -303,7 +337,9 @@ async def test_microphone_without_portaudio(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 @needs_numpy
-async def test_speech_to_text_loads_the_local_model_once(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_speech_to_text_loads_the_local_model_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     loaded: list[str] = []
 
     class Model:
@@ -312,7 +348,10 @@ async def test_speech_to_text_loads_the_local_model_once(monkeypatch: pytest.Mon
 
         def transcribe(self, audio, language: str | None = None):
             assert str(audio.dtype) == "float32" and len(audio) == 160
-            return [types.SimpleNamespace(text=" Bonjour"), types.SimpleNamespace(text=" toi")], types.SimpleNamespace(language="fr")
+            return [
+                types.SimpleNamespace(text=" Bonjour"),
+                types.SimpleNamespace(text=" toi"),
+            ], types.SimpleNamespace(language="fr")
 
     monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=Model))
     h = NodeHarness(SpeechToText, {"model": "tiny"})
@@ -320,9 +359,13 @@ async def test_speech_to_text_loads_the_local_model_once(monkeypatch: pytest.Mon
     await h.input({"payload": wav_bytes([0] * 160)})
     await h.input({"payload": wav_bytes([0] * 160)})
     assert loaded == ["tiny"]
-    assert h.sent[0][1] | {"payload": None} == {"payload": None, "text": "Bonjour toi", "language": "fr", "mime": "text/plain"}
+    assert h.sent[0][1] | {"payload": None} == {
+        "payload": None,
+        "text": "Bonjour toi",
+        "language": "fr",
+        "mime": "text/plain",
+    }
     await h.stop()
-
 
 
 def test_nodes_share_a_whisper_model(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -346,9 +389,13 @@ def test_nodes_share_a_whisper_model(monkeypatch: pytest.MonkeyPatch) -> None:
     assert models.get(a, "base", "cpu") is not first
     assert loaded == ["base@cpu", "small@cpu", "base@cpu"]
 
+
 async def test_speech_to_text_remote(monkeypatch: pytest.MonkeyPatch) -> None:
     seen = mock_http(monkeypatch, lambda r: httpx.Response(200, json={"text": " Salut "}))
-    h = NodeHarness(SpeechToText, {"provider": "remote", "api_key": "k", "model": "whisper-1", "language": "fr"})
+    h = NodeHarness(
+        SpeechToText,
+        {"provider": "remote", "api_key": "k", "model": "whisper-1", "language": "fr"},
+    )
     await h.start()
     await h.input({"payload": wav_bytes([0] * 160)})
     assert str(seen[0].url) == "https://api.openai.com/v1/audio/transcriptions"
@@ -377,9 +424,39 @@ def test_whisper_audio_resamples_to_16k() -> None:
 @pytest.mark.parametrize(
     ("platform", "voice_", "language", "rate", "expected"),
     [
-        ("linux", "", "", 175, ["/usr/bin/espeak-ng", "-w", "o.wav", "-s", "175", "--stdin"]),
-        ("linux", "", "fr", 150, ["/usr/bin/espeak-ng", "-w", "o.wav", "-s", "150", "--stdin", "-v", "fr"]),
-        ("darwin", "Thomas", "", 200, ["say", "-o", "o.wav", "--file-format=WAVE", "--data-format=LEI16@22050", "-r", "200", "-f", "-", "-v", "Thomas"]),
+        (
+            "linux",
+            "",
+            "",
+            175,
+            ["/usr/bin/espeak-ng", "-w", "o.wav", "-s", "175", "--stdin"],
+        ),
+        (
+            "linux",
+            "",
+            "fr",
+            150,
+            ["/usr/bin/espeak-ng", "-w", "o.wav", "-s", "150", "--stdin", "-v", "fr"],
+        ),
+        (
+            "darwin",
+            "Thomas",
+            "",
+            200,
+            [
+                "say",
+                "-o",
+                "o.wav",
+                "--file-format=WAVE",
+                "--data-format=LEI16@22050",
+                "-r",
+                "200",
+                "-f",
+                "-",
+                "-v",
+                "Thomas",
+            ],
+        ),
     ],
 )
 def test_local_tts_command(monkeypatch: pytest.MonkeyPatch, platform, voice_, language, rate, expected) -> None:
@@ -416,7 +493,7 @@ async def test_text_to_speech_system(monkeypatch: pytest.MonkeyPatch) -> None:
     h = NodeHarness(TextToSpeech, {"provider": "system", "mode": "bytes"})
     await h.start()
     await h.input({"payload": "-- Bonjour"})
-    assert seen == ["-- Bonjour".encode()]
+    assert seen == [b"-- Bonjour"]
     assert h.sent == [(0, {"payload": wav_bytes([1, 2, 3]), "mime": "audio/wav"})]
     await h.stop()
 
@@ -449,7 +526,9 @@ def speaks(monkeypatch: pytest.MonkeyPatch, samples: int) -> None:
 
 @needs_numpy
 @pytest.mark.parametrize("mode", ["play", "bytes-and-play"])
-async def test_text_to_speech_plays_on_a_stream_of_its_own(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice, mode: str) -> None:
+async def test_text_to_speech_plays_on_a_stream_of_its_own(
+    monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice, mode: str
+) -> None:
     speaks(monkeypatch, 4000)
     h = NodeHarness(TextToSpeech, {"provider": "system", "mode": mode})
     await h.start()
@@ -459,7 +538,10 @@ async def test_text_to_speech_plays_on_a_stream_of_its_own(monkeypatch: pytest.M
     assert sum(out["stream"].written) == 4000 and out["stream"].stopped and out["stream"].closed  # played to the end
     [(_, msg)] = h.sent
     if mode == "play":
-        assert msg == {"payload": "Bonjour", "topic": "t"}  # the message passes on, without audio
+        assert msg == {
+            "payload": "Bonjour",
+            "topic": "t",
+        }  # the message passes on, without audio
     else:
         assert msg["payload"] == wav_bytes([100] * 4000) and msg["mime"] == "audio/wav"
     await h.stop()
@@ -489,7 +571,10 @@ async def test_speaking_while_recording(monkeypatch: pytest.MonkeyPatch, sd: Fak
     import asyncio
 
     speaks(monkeypatch, 8000)
-    mic, tts = NodeHarness(Microphone, {"duration": 1}), NodeHarness(TextToSpeech, {"provider": "system", "mode": "play"})
+    mic, tts = (
+        NodeHarness(Microphone, {"duration": 1}),
+        NodeHarness(TextToSpeech, {"provider": "system", "mode": "play"}),
+    )
     await mic.start()
     await tts.start()
     await asyncio.gather(mic.input({}), tts.input({"payload": "Bonjour"}))
@@ -501,7 +586,9 @@ async def test_speaking_while_recording(monkeypatch: pytest.MonkeyPatch, sd: Fak
 
 
 @needs_numpy
-def test_an_audio_output_that_never_opens_is_an_error_not_a_hang(monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice) -> None:
+def test_an_audio_output_that_never_opens_is_an_error_not_a_hang(
+    monkeypatch: pytest.MonkeyPatch, sd: FakeSoundDevice
+) -> None:
     import threading
     import time
 
@@ -511,7 +598,10 @@ def test_an_audio_output_that_never_opens_is_an_error_not_a_hang(monkeypatch: py
     t = time.monotonic()
     with pytest.raises(audio.DesktopError, match="audio output does not answer after 0.2 s"):
         audio.play_wav(wav_bytes([1] * 100), threading.Event())
-    with pytest.raises(audio.DesktopError, match="microphone does not answer: an earlier stream is still opening"):
+    with pytest.raises(
+        audio.DesktopError,
+        match="microphone does not answer: an earlier stream is still opening",
+    ):
         audio.record_pcm(100, RATE, None, threading.Event())
     assert time.monotonic() - t < 2
     stuck.set()  # it answers at last: the late stream is closed, the next ones open again
@@ -567,8 +657,23 @@ async def test_text_to_speech_remote(monkeypatch: pytest.MonkeyPatch) -> None:
     await h.start()
     await h.input({"payload": "Hello", "topic": "t"})
     body = json.loads(seen[0].content)
-    assert body == {"model": "tts-1", "voice": "alloy", "input": "Hello", "response_format": "wav"}
-    assert h.sent == [(0, {"payload": wav_bytes([5]), "mime": "audio/wav", "topic": "t", "voice": "alloy"})]
+    assert body == {
+        "model": "tts-1",
+        "voice": "alloy",
+        "input": "Hello",
+        "response_format": "wav",
+    }
+    assert h.sent == [
+        (
+            0,
+            {
+                "payload": wav_bytes([5]),
+                "mime": "audio/wav",
+                "topic": "t",
+                "voice": "alloy",
+            },
+        )
+    ]
     await h.stop()
 
 

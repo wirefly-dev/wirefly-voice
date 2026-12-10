@@ -162,7 +162,9 @@ def _open(factory: Callable[[], Any], what: str) -> Any:
     thread.join(OPEN_TIMEOUT)
     if thread.is_alive():
         abandoned.set()
-        raise DesktopError(f"the {what} does not answer after {OPEN_TIMEOUT:g} s: check the sound settings (is the device there?)")
+        raise DesktopError(
+            f"the {what} does not answer after {OPEN_TIMEOUT:g} s: check the sound settings (is the device there?)"
+        )
     if "error" in result:
         raise result["error"]
     return result["stream"]
@@ -201,7 +203,10 @@ def record_pcm(frames: int, rate: int, device: str | int | None, stop: threading
     """`frames` int16 samples from the microphone (fewer if `stop` is set first), on a stream of its own."""
     np = voice_import("numpy")
     sd = voice_import("sounddevice")
-    stream = _open(lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device), "microphone")
+    stream = _open(
+        lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device),
+        "microphone",
+    )
     chunks = []
     try:
         left, step = frames, max(1, int(rate * CHUNK_S))
@@ -221,7 +226,10 @@ def listen_pcm(rate: int, device: str | int | None, stop: threading.Event, frame
     """The microphone, without end (until `stop` is set): int16 chunks of `frames` samples, on a stream of its own."""
     np = voice_import("numpy")
     sd = voice_import("sounddevice")
-    stream = _open(lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device), "microphone")
+    stream = _open(
+        lambda: sd.InputStream(samplerate=rate, channels=1, dtype="int16", device=device),
+        "microphone",
+    )
     try:
         held = np.zeros(0, np.int16)
         while True:
@@ -243,7 +251,10 @@ def play_wav(data: bytes, stop: threading.Event) -> None:
     sd = voice_import("sounddevice")
     pcm, rate = pcm_from_wav(data)
     samples = pcm.astype(np.float32) / 32768.0
-    stream = _open(lambda: sd.OutputStream(samplerate=rate, channels=1, dtype="float32"), "audio output")
+    stream = _open(
+        lambda: sd.OutputStream(samplerate=rate, channels=1, dtype="float32"),
+        "audio output",
+    )
     try:
         pos, step = 0, max(1, int(rate * CHUNK_S))
         while pos < len(samples):
@@ -258,7 +269,12 @@ def play_wav(data: bytes, stop: threading.Event) -> None:
 
 
 def speech_segments(
-    pcm: Any, rate: int, frame_ms: int, threshold_db: float, min_speech_ms: int, min_silence_ms: int
+    pcm: Any,
+    rate: int,
+    frame_ms: int,
+    threshold_db: float,
+    min_speech_ms: int,
+    min_silence_ms: int,
 ) -> list[tuple[int, int]]:
     """(start, end) sample ranges where the level stays above the threshold.
 
@@ -276,7 +292,13 @@ def speech_segments(
     speech = rms >= 10 ** (threshold_db / 20)
 
     edges = np.diff(np.concatenate(([0], speech.astype(np.int8), [0])))
-    runs = list(zip(np.flatnonzero(edges == 1).tolist(), np.flatnonzero(edges == -1).tolist(), strict=True))
+    runs = list(
+        zip(
+            np.flatnonzero(edges == 1).tolist(),
+            np.flatnonzero(edges == -1).tolist(),
+            strict=True,
+        )
+    )
     merged: list[list[int]] = []
     for start, end in runs:  # frame indices, end excluded
         if merged and (start - merged[-1][1]) * frame_ms < min_silence_ms:
@@ -295,7 +317,17 @@ def speech_segments(
 def local_tts_command(voice: str, language: str, rate: int, out: str) -> tuple[list[str], dict[str, str]]:
     """Command that reads text on stdin and writes it spoken to the WAV file `out`."""
     if sys.platform == "darwin":
-        cmd = ["say", "-o", out, "--file-format=WAVE", "--data-format=LEI16@22050", "-r", str(rate), "-f", "-"]
+        cmd = [
+            "say",
+            "-o",
+            out,
+            "--file-format=WAVE",
+            "--data-format=LEI16@22050",
+            "-r",
+            str(rate),
+            "-f",
+            "-",
+        ]
         return cmd + (["-v", voice] if voice else []), {}
     if sys.platform == "win32":
         script = (

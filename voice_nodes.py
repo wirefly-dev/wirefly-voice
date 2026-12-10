@@ -16,9 +16,9 @@ from typing import Any, Literal
 
 import httpx
 from pydantic import Field, model_validator
-
 from wirefly.desktop.system import DesktopError, run
 from wirefly.node import Msg, Node, SendFn
+
 from wirefly_voice import piper, wake
 from wirefly_voice.audio import (
     bytes_payload,
@@ -74,7 +74,10 @@ class Microphone(Node):
         rate = self.config.sample_rate
 
         def record() -> bytes:
-            return wav_bytes(record_pcm(int(self.config.duration * rate), rate, device, self._halt), rate)
+            return wav_bytes(
+                record_pcm(int(self.config.duration * rate), rate, device, self._halt),
+                rate,
+            )
 
         self.status("yellow", "recording")
         data = await asyncio.to_thread(record)
@@ -127,7 +130,12 @@ class SpeechToText(Node):
         language: str = Field(default="", title="Language")
         device: Literal["cpu", "cuda", "auto"] = Field(default="cpu", title="Local device")
         base_url: str = Field(default="https://api.openai.com/v1", title="Remote base URL")
-        api_key: str = Field(default="", title="API key", max_length=2000, json_schema_extra={"format": "password"})
+        api_key: str = Field(
+            default="",
+            title="API key",
+            max_length=2000,
+            json_schema_extra={"format": "password"},
+        )
         timeout: float = Field(default=60, ge=1, le=600, title="Timeout")
 
     async def on_start(self) -> None:
@@ -158,7 +166,10 @@ class SpeechToText(Node):
                 raise ValueError("API key is required for the remote provider")
             self.status("yellow", "transcribing")
             url = f"{self.config.base_url.rstrip('/')}/audio/transcriptions"
-            form = {"model": self.config.model, **({"language": self.config.language} if self.config.language else {})}
+            form = {
+                "model": self.config.model,
+                **({"language": self.config.language} if self.config.language else {}),
+            }
             async with httpx.AsyncClient(timeout=self.config.timeout) as client:
                 response = await client.post(
                     url,
@@ -172,40 +183,48 @@ class SpeechToText(Node):
             language = str(result.get("language") or self.config.language)
 
         self.status("green", f"{len(text)} characters")
-        await send({**msg, "payload": text, "text": text, "language": language, "mime": "text/plain"})
+        await send(
+            {
+                **msg,
+                "payload": text,
+                "text": text,
+                "language": language,
+                "mime": "text/plain",
+            }
+        )
 
 
 class TextToSpeech(Node):
     """Speaks text: with Piper, a neural voice on this computer, the system voice, or an OpenAI-compatible API.
 
-    ### Inputs
-    - **Input** — the text to say in `payload`; `voice` (optional) names another voice for this message.
+        ### Inputs
+        - **Input** — the text to say in `payload`; `voice` (optional) names another voice for this message.
 
-    ### Outputs
-    - **Output** — with *Output* set to keep the audio, `payload` is WAV bytes (`mime` is `audio/wav`) and
-      `voice` the voice that spoke; otherwise the message passes through once the text has been said.
+        ### Outputs
+        - **Output** — with *Output* set to keep the audio, `payload` is WAV bytes (`mime` is `audio/wav`) and
+          `voice` the voice that spoke; otherwise the message passes through once the text has been said.
 
-    ### Settings
-    - **Provider** — *piper* (default): a natural-sounding neural voice that runs on this computer, offline once
-      the voice is downloaded; *system*: the system voice (espeak-ng on Linux, `say` on macOS, System.Speech on
-      Windows), robotic but nothing to download; *remote*: posts to `<base URL>/audio/speech`.
-    - **Output** — play the audio on this computer, send it on, or both.
-    - **Voice** — empty for the voice of **Language**. Piper: a voice name of the list, any voice of the
-      [Piper catalogue](https://huggingface.co/rhasspy/piper-voices), or the path of a `.onnx` voice file;
-      system: a system voice name (espeak-ng `fr`, macOS `Thomas`…); remote: `alloy`, `nova`…
-    - **Language** — without a voice: `fr`, `en`, `en-gb`, `de`, `es`, `it`, `nl`, `pt`… Piper speaks it with
-      the voice marked *default* for it in the list below (English when empty); espeak-ng picks a voice for it.
-    - **Speech rate** — words per minute; for Piper, 175 is the voice's own pace (350 says it twice as fast).
-    - **API key** — remote only; kept out of the flow files, in the project's `secrets.yaml`.
+        ### Settings
+        - **Provider** — *piper* (default): a natural-sounding neural voice that runs on this computer, offline once
+          the voice is downloaded; *system*: the system voice (espeak-ng on Linux, `say` on macOS, System.Speech on
+          Windows), robotic but nothing to download; *remote*: posts to `<base URL>/audio/speech`.
+        - **Output** — play the audio on this computer, send it on, or both.
+        - **Voice** — empty for the voice of **Language**. Piper: a voice name of the list, any voice of the
+          [Piper catalogue](https://huggingface.co/rhasspy/piper-voices), or the path of a `.onnx` voice file;
+          system: a system voice name (espeak-ng `fr`, macOS `Thomas`…); remote: `alloy`, `nova`…
+        - **Language** — without a voice: `fr`, `en`, `en-gb`, `de`, `es`, `it`, `nl`, `pt`… Piper speaks it with
+          the voice marked *default* for it in the list below (English when empty); espeak-ng picks a voice for it.
+        - **Speech rate** — words per minute; for Piper, 175 is the voice's own pace (350 says it twice as fast).
+        - **API key** — remote only; kept out of the flow files, in the project's `secrets.yaml`.
 
-    ### Piper voices
-    A voice is downloaded the first time it speaks (60 to 115 MB, from Hugging Face), then kept in the cache
-    folder (`~/.cache/wirefly-voice/piper` on Linux, or `$WIREFLY_VOICE_CACHE`): the status shows the download.
-    The voices of the list allow any use, commercial included; their licence is the one of their recordings:
+        ### Piper voices
+        A voice is downloaded the first time it speaks (60 to 115 MB, from Hugging Face), then kept in the cache
+        folder (`~/.cache/wirefly-voice/piper` on Linux, or `$WIREFLY_VOICE_CACHE`): the status shows the download.
+        The voices of the list allow any use, commercial included; their licence is the one of their recordings:
 
-{voices}
+    {voices}
 
-    Other voices of the catalogue may not allow commercial use: read their model card before using one.
+        Other voices of the catalogue may not allow commercial use: read their model card before using one.
     """
 
     type = "voice-text-to-speech"
@@ -223,7 +242,12 @@ class TextToSpeech(Node):
         language: str = Field(default="", title="Language")
         rate: int = Field(default=175, ge=50, le=500, title="Speech rate")
         base_url: str = Field(default="https://api.openai.com/v1", title="Remote base URL")
-        api_key: str = Field(default="", title="API key", max_length=2000, json_schema_extra={"format": "password"})
+        api_key: str = Field(
+            default="",
+            title="API key",
+            max_length=2000,
+            json_schema_extra={"format": "password"},
+        )
         timeout: float = Field(default=60, ge=1, le=600, title="Timeout")
 
         @model_validator(mode="before")
@@ -281,7 +305,12 @@ class TextToSpeech(Node):
                 response = await client.post(
                     url,
                     headers={"Authorization": f"Bearer {self.config.api_key}"},
-                    json={"model": self.config.model, "voice": voice, "input": text, "response_format": "wav"},
+                    json={
+                        "model": self.config.model,
+                        "voice": voice,
+                        "input": text,
+                        "response_format": "wav",
+                    },
                 )
                 response.raise_for_status()
                 data = response.content
@@ -332,7 +361,7 @@ class VoiceActivity(Node):
     icon = "mic-vocal"
     inputs = 1
     outputs = 2
-    output_labels = ["speech", "silence"]
+    output_labels = ["speech", "silence"]  # noqa: RUF012
 
     class Config(Node.Config):
         threshold_db: float = Field(default=-40, ge=-100, le=0, title="Threshold")
@@ -361,7 +390,12 @@ class VoiceActivity(Node):
             return
         self.status("green", f"{len(segments)} segment{'s' if len(segments) != 1 else ''}")
         for start, end, wav in segments:
-            out = {**msg, "voice": "speech", "start_ms": start * 1000 // rate, "segment_ms": (end - start) * 1000 // rate}
+            out = {
+                **msg,
+                "voice": "speech",
+                "start_ms": start * 1000 // rate,
+                "segment_ms": (end - start) * 1000 // rate,
+            }
             if c.emit_segment:
                 out.update(payload=wav, mime="audio/wav")
             await send(out, 0)
@@ -410,14 +444,18 @@ class WakeWord(Node):
     icon = "ear"
     inputs = 1
     outputs = 2
-    output_labels = ["wake", "command"]
+    output_labels = ["wake", "command"]  # noqa: RUF012
 
     class Config(Node.Config):
         wake_words: str = Field(default="ok wirefly", title="Wake words", max_length=500)
         command: bool = Field(default=True, title="Listen for a command")
         timeout: float = Field(default=5, ge=0.5, le=60, title="Command timeout")
         match: float = Field(default=0.5, ge=0.1, le=0.95, title="Match")
-        model: str = Field(default="base", title="Model", examples=["tiny", "base", "small", "medium", "large-v3"])
+        model: str = Field(
+            default="base",
+            title="Model",
+            examples=["tiny", "base", "small", "medium", "large-v3"],
+        )
         language: str = Field(default="", title="Language")
         listen: bool = Field(default=True, title="Listen on start")
         microphone: str = Field(default="", title="Microphone")
@@ -509,7 +547,9 @@ class WakeWord(Node):
 
         try:
             self.status("yellow", "loading the Whisper model")
-            detector = await asyncio.to_thread(self._detector)  # before listening: the first wake word must not wait for it
+            detector = await asyncio.to_thread(
+                self._detector
+            )  # before listening: the first wake word must not wait for it
             if halt.is_set():
                 return  # stopped while loading
             threading.Thread(target=read, name=f"wake word {self.id}", daemon=True).start()
@@ -523,9 +563,15 @@ class WakeWord(Node):
                 for output, fields in events:
                     await self.send(self.new_message(**fields), output)
                 if events and not detector.waiting:
-                    self.status("blue", f"{self._listening()} · last: {events[-1][1]['payload'] or '(nothing)'}"[:120])
+                    self.status(
+                        "blue",
+                        f"{self._listening()} · last: {events[-1][1]['payload'] or '(nothing)'}"[:120],
+                    )
                 elif not events and detector.missed is not None and not detector.waiting:
-                    self.status("blue", f"{self._listening()} · not it (score {detector.missed:g})")
+                    self.status(
+                        "blue",
+                        f"{self._listening()} · not it (score {detector.missed:g})",
+                    )
                     detector.missed = None
         except Exception:
             if not halt.is_set():
