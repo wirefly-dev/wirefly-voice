@@ -109,10 +109,14 @@ cp -r examples/tests/{flows,dashboard.yaml,wirefly.yaml} <project>/
 
 ```bash
 uv sync                 # Wirefly (../wirefly/backend, editable), faster-whisper, piper-tts, numpy, sounddevice, pytest
+uv run wirefly pack check   # the checks Manage palette runs before installing: https://wirefly.dev/nodes/pack-checks/
 uv run pytest           # WIREFLY_OFFLINE=1 skips the install-as-a-pack test (it needs PyPI),
                         # WIREFLY_NO_AUDIO=1 the test flows (they need a microphone, a speaker, espeak-ng),
                         # WIREFLY_OFFLINE=1 also the Piper test that downloads a voice
 ```
+
+CI (`.github/workflows/ci.yml`) runs `wirefly pack check --head` and the tests against the newest Wirefly
+release on every push and every Monday; Actions › CI › Run workflow tests another Wirefly tag or branch.
 
 The pack is what `wirefly-pack.toml` names: the node file at the root (`voice_nodes.py`), the package
 `wirefly_voice/` (audio, Piper and wake word helpers, no node) and the Python dependencies. `pyproject.toml` and `tests/` are

@@ -1,0 +1,57 @@
+# The pack against the newest Wirefly release: Manage palette's checks (wirefly pack check), then its tests.
+# Weekly too, so that a new Wirefly release that breaks the pack shows up before someone installs it.
+# Actions → CI → Run workflow tests it against another Wirefly tag or branch (develop, for instance).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      wirefly:
+        description: "Wirefly tag or branch (default: the newest release)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      WIREFLY_NO_AUDIO: "1"  # no microphone nor speaker on a runner
+      FORCE_COLOR: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pack
+      - name: Wirefly to test against
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.wirefly }}
+        run: |
+          ref="${WANTED:-$(gh release view --repo wirefly-dev/wirefly --json tagName -q .tagName)}"
+          echo "WIREFLY_REF=$ref" >> "$GITHUB_ENV"
+          echo "### Wirefly $ref" >> "$GITHUB_STEP_SUMMARY"
+      # the pack's pyproject.toml takes Wirefly from ../wirefly/backend
+      - uses: actions/checkout@v4
+        with:
+          repository: wirefly-dev/wirefly
+          ref: ${{ env.WIREFLY_REF }}
+          path: wirefly
+      - uses: astral-sh/setup-uv@v6
+      - name: System libraries (PortAudio for the microphone nodes, espeak-ng for the system voice)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libportaudio2 espeak-ng
+      - name: Install
+        working-directory: pack
+        run: uv sync
+      - name: Pack checks (as Manage palette, on the commit)
+        working-directory: pack
+        run: uv run wirefly pack check --head
+      - name: Tests
+        working-directory: pack
+        run: uv run pytest -q
