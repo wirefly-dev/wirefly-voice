@@ -43,7 +43,10 @@ jobs:
           repository: wirefly-dev/wirefly
           ref: ${{ env.WIREFLY_REF }}
           path: wirefly
+      # the Python of Wirefly's Docker image and desktop app: a newer one may lack a dependency's wheels
       - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
       - name: System libraries (PortAudio for the microphone nodes, espeak-ng for the system voice)
         run: sudo apt-get update -q && sudo apt-get install -y -q libportaudio2 espeak-ng
       - name: Install
